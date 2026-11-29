@@ -578,7 +578,7 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
                 ) : (
                   <>
                     <span className={`font-sans text-[10px] md:text-[11px] font-medium tracking-[0.12em] ${step >= 3 ? '' : 'uppercase text-[#F1EEE7]'}`}>
-                      {step === 1 ? 'Continue to Traveler Info' : step === 2 ? 'Continue to Add-ons' : step === 3 ? 'Continue' : paymentMethod === 'paypal' ? 'Continue to PayPal' : 'Show Bank Transfer Details'}
+                      {step <= 3 ? 'Continue' : paymentMethod === 'paypal' ? 'Continue to PayPal' : 'Show Bank Transfer Details'}
                     </span>
                     <ArrowRight
                       size={14}

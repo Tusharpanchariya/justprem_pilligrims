@@ -75,7 +75,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps) {
             .select('*')
             .in('payment_plan_id', planIds)
             .order('installment_number', { ascending: true });
-          installments = inst || [];
+          installments= inst || [];
         }
 
         const { data: pay } = await supabase
@@ -95,7 +95,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps) {
   return (
     <AdminDashboardClient
       initialBookings={bookings}
-      initialInstallments={installments}
+      initialinstallments={installments}
       initialPayments={payments}
       dbError={dbError}
       adminKey={providedKey || ''}

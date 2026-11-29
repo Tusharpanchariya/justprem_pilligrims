@@ -1,4 +1,8 @@
-export const INITIAL_RETREAT_TERMS = `Welcome to Heart of the Himalayas. We are delighted that you are considering joining us on this journey through Nepal's sacred landscapes.
+export const INITIAL_RETREAT_TERMS = `Heart of the Himalayas – Nepal Retreat
+24 April – 5 May 2027 | 11 Nights / 12 Days
+
+Welcome to Heart of the Himalayas. We are delighted that you are considering joining us on this journey through Nepal's sacred landscapes.
+
 Please read these Terms & Conditions carefully before making your reservation. By submitting a booking and paying the required deposit, you acknowledge that you have read, understood and agreed to these terms.
 
 1. Booking and Reservation
@@ -12,27 +16,27 @@ Please read these Terms & Conditions carefully before making your reservation. B
 The retreat price is per person and depends on the booking date and selected payment method.
 
 Booking period:
-• Early Bird (until 31 December 2026): Full payment €1,900 | Instalment plan €1,980
-• Standard (from 1 January 2027): Full payment €2,350 | Instalment plan €2,430
+• Early Bird (until 31 December 2026): Full payment €1,900 | installment plan €1,980
+• Standard (from 1 January 2027): Full payment €2,350 | installment plan €2,430
 
 (b) Full Payment Option
 Participants choosing the full payment option must pay the entire retreat fee at the time of booking.
 
-(c) Instalment Payment Option
-Participants may choose to pay in three equal instalments:
-• First instalment – At booking: Early Bird €660 | Standard €810
-• Second instalment – 28 February 2027: Early Bird €660 | Standard €810
-• Final instalment – 30 March 2027: Early Bird €660 | Standard €810
+(c) installment Payment Option
+Participants may choose to pay in three equal installments:
+• First installment – At booking: Early Bird €660 | Standard €810
+• Second installment – 28 February 2027: Early Bird €660 | Standard €810
+• Final installment – 30 March 2027: Early Bird €660 | Standard €810
 Total: Early Bird €1,980 | Standard €2,430
 
-The first instalment is required to secure the reservation.
+The first installment is required to secure the reservation.
 
-(d) Instalment Deadlines
-All installments must be paid by their respective deadlines. Participants booking after an instalment deadline must settle any instalments already due at the time of booking. The remaining balance must be paid no later than 30 March 2027.
+(d) installment Deadlines
+All installmentsmust be paid by their respective deadlines. Participants booking after an installment deadline must settle any installmentsalready due at the time of booking. The remaining balance must be paid no later than 30 March 2027.
 For bookings made on or after 30 March 2027, the full outstanding retreat fee is payable immediately upon booking.
 
 (e) Payment Conditions
-The instalment option is a payment arrangement and does not change the cancellation and refund conditions outlined in Section 5 of these Terms & Conditions.
+The installment option is a payment arrangement and does not change the cancellation and refund conditions outlined in Section 5 of these Terms & Conditions.
 All payments are non-refundable and non-transferable in the event of participant cancellation, subject to applicable law and the cancellation provisions of this agreement.
 
 (f) Additional Charges
@@ -87,18 +91,18 @@ The initial booking payment is considered a non-refundable and non-transferable 
 For cancellation purposes, the deposit amounts are:
 • Early Bird booking: €660.
 • Standard booking: €810.
-These amounts represent the first instalment of the respective instalment plans and apply whether the participant chooses full payment or instalments.
+These amounts represent the first installment of the respective installment plans and apply whether the participant chooses full payment or installments.
 
 (c) Refund Schedule
 The following cancellation and refund schedule applies according to the date on which written cancellation is received:
 • Before 30 January 2027: The booking deposit is retained. All additional payments received beyond the deposit will be refunded in full.
 • 30 January – 27 February 2027: The booking deposit is retained. 50% of all additional payments received beyond the deposit will be refunded.
-• From 28 February 2027 onwards: No refunds will be provided for payments already made, including the booking deposit and subsequent instalments.
+• From 28 February 2027 onwards: No refunds will be provided for payments already made, including the booking deposit and subsequent installments.
 
-(d) Outstanding Instalments
-In the event of cancellation, participants are not required to pay any instalments that have not yet become due as of the effective cancellation date.
-Any installments that have already fallen due remain payable in accordance with the agreed payment schedule.
-Future installments with payment deadlines after the effective cancellation date will be cancelled and will not be charged.
+(d) Outstanding installments
+In the event of cancellation, participants are not required to pay any installmentsthat have not yet become due as of the effective cancellation date.
+Any installmentsthat have already fallen due remain payable in accordance with the agreed payment schedule.
+Future installmentswith payment deadlines after the effective cancellation date will be cancelled and will not be charged.
 
 (e) Early Departure and Unused Services
 Retreat reservations are made for the full duration of the programme. No additional refunds or price reductions will be provided for:

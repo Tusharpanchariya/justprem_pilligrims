@@ -18,17 +18,17 @@ const experiences = [
   },
   {
     title: 'The Heart Opens Through Sound ',
-    desc: 'bhakti and devotion',
+    desc: 'Sing and connect through the power of Kirtan & Sacred Sound.',
     img: images.mountainWalks,
   },
   {
-    title: 'Daily Sadhana',
-    desc: 'Begin each day with meditation, yoga, and shared stillness.',
+    title: 'A Journey Back to Yourself ',
+    desc: 'Reconnect within through daily yoga and sadhana.',
     img: images.meditationYoga,
   },
   {
-    title: 'Satsang & Yogic Wisdom',
-    desc: 'Explore yoga philosophy and the deeper questions of life.',
+    title: 'Wisdom That Transforms ',
+    desc: 'Discover ancient wisdom, ask deeper questions and see life from a new perspective',
     img: images.devotionalMusic,
   },
 ];

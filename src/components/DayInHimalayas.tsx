@@ -37,10 +37,10 @@ export default function DayInHimalayas() {
             The Rhythm
           </p>
           <h2 className="reveal reveal-delay-1 font-serif text-4xl font-light leading-tight text-ivory sm:text-5xl md:text-6xl lg:text-7xl max-w-4xl mx-auto">
-           Recharge in the Himalayas
+          12 DAYS TO RECONNECT WITH YOURSELF
           </h2>
           <p className="reveal reveal-delay-2 mt-6 max-w-3xl mx-auto text-sm font-light leading-relaxed text-stone/70 md:text-base lg:text-[17px]">
-            Over 12 days you will experience a different rhythm of daily life. Every day will bring something new, but mostly our days will follow a shared routine: morning meditation and yoga, exploring Nepal&apos;s diverse landscapes and mountains, philosophy sessions in the evenings, singing kirtan after dinners and reflecting on the day, and finally taking time to rest and recharge.
+          Step away from the noise, reconnect with yourself and experience life differently. Wake up in the Himalayas. Move your body, quiet your mind and explore sacred lands.Through yoga, meditation, Bhakti, satsang and mountain adventures- discover a deeper connection with Yourself & the world around you. Return with a clearer mind, an open Heart and a renewed sense of what truly matters
           </p>
         </div>
 

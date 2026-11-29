@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { bookingReference, installmentNumber = 1 } = body;
     if (typeof bookingReference !== 'string' || !Number.isInteger(installmentNumber) || installmentNumber < 1 || installmentNumber > 3) {
-      return NextResponse.json({ error: 'Booking reference and valid instalment number are required.' }, { status: 400 });
+      return NextResponse.json({ error: 'Booking reference and valid installment number are required.' }, { status: 400 });
     }
     const { data: booking } = await supabaseServer.from('bookings').select('id, booking_reference')
       .eq('booking_reference', bookingReference.trim().toUpperCase()).maybeSingle();
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
       .select('amount_cents, currency, status, due_date')
       .eq('payment_plan_id', plan.id).eq('installment_number', installmentNumber).maybeSingle();
     if (!installment || installment.status === 'paid' || installment.status === 'refunded') {
-      return NextResponse.json({ error: 'This instalment is not payable.' }, { status: 409 });
+      return NextResponse.json({ error: 'This installment is not payable.' }, { status: 409 });
     }
     const amountCents = Number(installment.amount_cents);
     const amountEuros = (amountCents / 100).toFixed(2);

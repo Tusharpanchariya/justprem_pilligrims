@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     });
     if (reconciliationError) {
       console.error('[admin/verify-wise] Transfer reconciliation failed:', reconciliationError);
-      return NextResponse.json({ error: 'Transfer could not be reconciled. Check the amount, reference, and instalment status.' }, { status: 409 });
+      return NextResponse.json({ error: 'Transfer could not be reconciled. Check the amount, reference, and installment status.' }, { status: 409 });
     }
 
     return NextResponse.json({

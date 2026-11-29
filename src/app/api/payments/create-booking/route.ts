@@ -21,6 +21,7 @@ import {
   INSTALLMENT_TERMS_VERSION,
 } from '@/lib/payments/installment-terms';
 import { INITIAL_RETREAT_TERMS } from '@/lib/payments/initial-terms';
+import { sendTransactionalEmail } from '@/lib/email/email-service';
 
 function generateBookingReference(): string {
   return `JP-2027-${randomBytes(6).toString('hex').toUpperCase()}`;
@@ -339,6 +340,40 @@ export async function POST(req: NextRequest) {
       });
     } catch (agreementSaveErr) {
       console.warn('[create-booking] Agreement storage warning (non-fatal):', agreementSaveErr);
+    }
+
+    // Dispatch confirmation emails asynchronously (non-blocking)
+    try {
+      await sendTransactionalEmail({
+        to: email.trim().toLowerCase(),
+        customerName: name.trim(),
+        bookingReference,
+        type: 'registration_confirmation',
+        retreatTitle: 'Heart of the Himalayas – Nepal Retreat',
+        departureDate: DEFAULT_DEPARTURE_DATE,
+        totalFormatted: selectedPlan.formattedTotal,
+        amountFormatted: selectedPlan.formattedInitial,
+        remainingBalanceFormatted: selectedPlan.formattedRemaining,
+        paymentMethod: 'Pending (Deposit Due)',
+      });
+
+      if (selectedPlan.planType !== 'full') {
+        await sendTransactionalEmail({
+          to: email.trim().toLowerCase(),
+          customerName: name.trim(),
+          bookingReference,
+          type: 'installment_plan_confirmation',
+          retreatTitle: 'Heart of the Himalayas – Nepal Retreat',
+          departureDate: DEFAULT_DEPARTURE_DATE,
+          totalFormatted: selectedPlan.formattedTotal,
+          amountFormatted: selectedPlan.formattedInitial,
+          remainingBalanceFormatted: selectedPlan.formattedRemaining,
+          installmentNumber: 1,
+          dueDateFormatted: selectedPlan.installments[1]?.dueDate || '28 February 2027',
+        });
+      }
+    } catch (emailErr) {
+      console.warn('[create-booking] Email dispatch warning (non-fatal):', emailErr);
     }
 
     return NextResponse.json({

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { getPayPalAccessToken, getPayPalApiBaseUrl } from '@/lib/payments/paypal-server';
+import { sendTransactionalEmail, EmailType } from '@/lib/email/email-service';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,6 +65,60 @@ export async function POST(req: NextRequest) {
       console.error('[capture-paypal-order] Reconciliation failed:', reconcileError);
       return NextResponse.json({ error: 'Payment was received but booking reconciliation needs review.' }, { status: 503 });
     }
+
+    // Trigger transactional confirmation email (non-blocking)
+    try {
+      const { data: booking } = await supabaseServer
+        .from('bookings')
+        .select('id, booking_reference, customer_name, customer_email, departure_date')
+        .eq('id', payment.booking_id)
+        .maybeSingle();
+
+      const { data: plan } = await supabaseServer
+        .from('payment_plans')
+        .select('id, plan_type, total_amount_cents, remaining_balance_cents')
+        .eq('booking_id', payment.booking_id)
+        .maybeSingle();
+
+      const { data: installment } = payment.installment_id
+        ? await supabaseServer
+            .from('installments')
+            .select('installment_number')
+            .eq('id', payment.installment_id)
+            .maybeSingle()
+        : { data: null };
+
+      if (booking) {
+        const remainingCents = Number(plan?.remaining_balance_cents ?? 0);
+        const installmentNum = installment?.installment_number ?? 1;
+        const formattedPaid = `€${(paidCents / 100).toLocaleString('en-US', { minimumFractionDigits: 0 })}`;
+        const formattedRemaining = remainingCents > 0 ? `€${(remainingCents / 100).toLocaleString('en-US', { minimumFractionDigits: 0 })}` : '€0';
+
+        let emailType: EmailType = 'subsequent_payment_confirmation';
+        if (remainingCents <= 0) {
+          emailType = 'final_payment_confirmation';
+        } else if (installmentNum === 1 || plan?.plan_type === 'full') {
+          emailType = 'initial_payment_confirmation';
+        }
+
+        await sendTransactionalEmail({
+          to: booking.customer_email,
+          customerName: booking.customer_name,
+          bookingReference: booking.booking_reference,
+          type: emailType,
+          retreatTitle: 'Heart of the Himalayas – Nepal Retreat',
+          departureDate: booking.departure_date,
+          amountFormatted: formattedPaid,
+          remainingBalanceFormatted: formattedRemaining,
+          installmentNumber: installmentNum,
+          paymentMethod: 'PayPal',
+          transactionReference: capture.id,
+        });
+      }
+    } catch (emailErr) {
+      console.warn('[capture-paypal-order] Email notification warning (non-fatal):', emailErr);
+    }
+
     return NextResponse.json({ success: true, status: 'completed', transactionId: capture.id, duplicate: reconciled === false });
   } catch (error) {
     console.error('[capture-paypal-order] Error:', error);

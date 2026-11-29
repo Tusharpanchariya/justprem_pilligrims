@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
       .single();
 
     // Fetch installments
-    const { data: installments } = await supabaseServer
+    const { data: installments} = await supabaseServer
       .from('installments')
       .select('*')
       .eq('payment_plan_id', plan?.id || '')
@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
         status: plan.status,
         currency: plan.currency,
       } : null,
-      installments: installments || [],
+      installments: installments|| [],
       payments: payments || [],
     });
   } catch (err) {

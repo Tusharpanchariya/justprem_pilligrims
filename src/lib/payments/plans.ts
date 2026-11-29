@@ -98,7 +98,7 @@ export function calculateAllPaymentPlans(options: CalculatePlansOptions = {}): C
     remainingBalanceCents: 0,
     formattedRemaining: formatCentsToEuros(0),
     legallyApproved: true,
-    disclaimer: 'One-time payment in full. No future instalments required.',
+    disclaimer: 'One-time payment in full. No future installmentsrequired.',
     installments: [
       {
         number: 1,
@@ -118,7 +118,7 @@ export function calculateAllPaymentPlans(options: CalculatePlansOptions = {}): C
   const twoPartSecondCents = installmentTotalCents - twoPartBaseInitialCents;
   const twoPartsPlan: CalculatedPlan = {
     planType: 'two_parts',
-    title: 'Two Instalments',
+    title: 'Two installments',
     subtitle: '50% today to secure your place, remainder before departure.',
     totalAmountCents: installmentPlanTotalCents,
     formattedTotal: formatCentsToEuros(installmentPlanTotalCents),
@@ -132,7 +132,7 @@ export function calculateAllPaymentPlans(options: CalculatePlansOptions = {}): C
     installments: [
       {
         number: 1,
-        label: 'First Instalment (50%)',
+        label: 'First installment (50%)',
         amountCents: twoPartInitialCents,
         formattedAmount: formatCentsToEuros(twoPartInitialCents),
         dueDate: todayStr,
@@ -141,7 +141,7 @@ export function calculateAllPaymentPlans(options: CalculatePlansOptions = {}): C
       },
       {
         number: 2,
-        label: 'Final Instalment (50%)',
+        label: 'Final installment (50%)',
         amountCents: twoPartSecondCents,
         formattedAmount: formatCentsToEuros(twoPartSecondCents),
         dueDate: secondDueDate,
@@ -151,7 +151,7 @@ export function calculateAllPaymentPlans(options: CalculatePlansOptions = {}): C
     ],
   };
 
-  // 3. Three equal instalments; the booking deposit is the first instalment.
+  // 3. Three equal installments; the booking deposit is the first installment.
   const threePartBaseInitialCents = Math.floor(installmentTotalCents / 3);
   const threePartInitialCents = threePartBaseInitialCents + bookingDueExtraCents;
   const threePartSecondCents = threePartBaseInitialCents;
@@ -159,7 +159,7 @@ export function calculateAllPaymentPlans(options: CalculatePlansOptions = {}): C
 
   const threePartsPlan: CalculatedPlan = {
     planType: 'three_parts',
-    title: 'Three Equal Instalments',
+    title: 'Three Equal installments',
     subtitle: 'One-third due at booking, followed by two scheduled payments.',
     totalAmountCents: installmentPlanTotalCents,
     formattedTotal: formatCentsToEuros(installmentPlanTotalCents),
@@ -173,7 +173,7 @@ export function calculateAllPaymentPlans(options: CalculatePlansOptions = {}): C
     installments: [
       {
         number: 1,
-        label: 'Booking Deposit (First Instalment)',
+        label: 'Booking Deposit (First installment)',
         amountCents: threePartInitialCents,
         formattedAmount: formatCentsToEuros(threePartInitialCents),
         dueDate: todayStr,
@@ -182,7 +182,7 @@ export function calculateAllPaymentPlans(options: CalculatePlansOptions = {}): C
       },
       {
         number: 2,
-        label: 'Second Instalment',
+        label: 'Second installment',
         amountCents: threePartSecondCents,
         formattedAmount: formatCentsToEuros(threePartSecondCents),
         dueDate: secondDueDate,
@@ -191,7 +191,7 @@ export function calculateAllPaymentPlans(options: CalculatePlansOptions = {}): C
       },
       {
         number: 3,
-        label: 'Final Instalment',
+        label: 'Final installment',
         amountCents: threePartThirdCents,
         formattedAmount: formatCentsToEuros(threePartThirdCents),
         dueDate: thirdDueDate,

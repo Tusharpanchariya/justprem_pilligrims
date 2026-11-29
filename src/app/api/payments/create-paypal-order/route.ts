@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
           installmentAmountCents = Number(installment.amount_cents);
           installmentNumber = installment.installment_number;
           planId = installment.payment_plan_id;
+          actualInstallmentId = installment.id;
         }
       }
 
@@ -40,6 +41,32 @@ export async function POST(req: NextRequest) {
 
       if (booking) {
         bookingReference = booking.booking_reference;
+        if (!installmentId && booking.total_price_cents) {
+          installmentAmountCents = Number(booking.total_price_cents);
+        }
+      }
+
+      if (!planId) {
+        const { data: plan } = await supabaseServer
+          .from('payment_plans')
+          .select('id, plan_type, total_amount_cents, remaining_balance_cents, installments(id, installment_number, amount_cents, status)')
+          .eq('booking_id', bookingId)
+          .maybeSingle();
+
+        if (plan) {
+          planId = plan.id;
+          const unpaidList = (plan.installmentsas Array<{ id: string; installment_number: number; amount_cents: number; status: string }> || [])
+            .filter((i) => i.status !== 'paid')
+            .sort((a, b) => a.installment_number - b.installment_number);
+
+          if (unpaidList.length > 0) {
+            actualInstallmentId = unpaidList[0].id;
+            installmentAmountCents = Number(unpaidList[0].amount_cents);
+            installmentNumber = unpaidList[0].installment_number;
+          } else if (plan.plan_type === 'full') {
+            installmentAmountCents = Number(plan.total_amount_cents);
+          }
+        }
       }
     } catch (dbErr) {
       console.warn('[create-paypal-order] DB lookup warning (using fallbacks):', dbErr);

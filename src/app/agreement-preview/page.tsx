@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { INITIAL_RETREAT_TERMS } from '@/lib/payments/initial-terms';
+import RetreatTermsContent from '@/components/payments/RetreatTermsContent';
 
 export default function AgreementPreviewPage() {
   const [name, setName] = useState('');
@@ -16,13 +16,7 @@ export default function AgreementPreviewPage() {
         </header>
 
         <article className="rounded-xl bg-[#dedbcd] px-6 py-10 shadow-sm sm:px-12 sm:py-14">
-          <h1 className="mb-8 text-center text-2xl font-medium sm:text-3xl text-[#242320]">
-            Heart of the Himalayas Retreat Terms &amp; Conditions
-          </h1>
-
-          <div className="whitespace-pre-wrap text-[15px] leading-7 sm:text-base text-[#2e2d29]">
-            {INITIAL_RETREAT_TERMS}
-          </div>
+          <RetreatTermsContent />
 
           <div className="mt-10 border-t border-[#aaa794] pt-6">
             <p className="text-[11px] uppercase tracking-[0.16em] text-[#69685d]">Electronic signature</p>

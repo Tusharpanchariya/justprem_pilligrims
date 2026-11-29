@@ -44,15 +44,15 @@ function StatusBadge({ status }: { status: string }) {
 
 interface Props {
   initialBookings: any[];
-  initialInstallments: any[];
+  initialinstallments: any[];
   initialPayments: any[];
   dbError: string | null;
   adminKey: string;
 }
 
-export default function AdminDashboardClient({ initialBookings, initialInstallments, initialPayments, dbError, adminKey }: Props) {
+export default function AdminDashboardClient({ initialBookings, initialinstallments, initialPayments, dbError, adminKey }: Props) {
   const [bookings] = useState(initialBookings);
-  const [installments] = useState(initialInstallments);
+  const [installments] = useState(initialinstallments);
   const [payments] = useState(initialPayments);
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -188,7 +188,7 @@ export default function AdminDashboardClient({ initialBookings, initialInstallme
             { label: 'Total Bookings', value: bookings.length.toString() },
             { label: 'Confirmed', value: confirmedCount.toString() },
             { label: 'Revenue Collected', value: formatCents(totalRevenue) },
-            { label: 'Overdue Instalments', value: overdueCount.toString() },
+            { label: 'Overdue installments', value: overdueCount.toString() },
           ].map(({ label, value }) => (
             <div key={label} className="border border-[#E6DCC8]/15 bg-[#141416] p-5">
               <p className="font-sans text-[9px] font-medium uppercase tracking-[0.18em] text-[#EBE7DE]/40 mb-2">{label}</p>

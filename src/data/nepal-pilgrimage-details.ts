@@ -19,9 +19,10 @@ export const includedItems: PilgrimageDetailItem[] = [
 ];
 
 export const notIncludedItems = [
-  'International flights to and from India',
-  'Travel and health insurance',
-  'Tips and personal offerings at temples, including donations to priests (pandits), workers and local helpers',
+  'International flights to and from Nepal',
+  'Nepal visa fees and travel, health insurance, including trekking and emergency evacuation coverage.',
+  'Personal expenses, including shopping, laundry, additional meals, trekking equipment, medication, tips and temple offerings.',
+  'Additional accommodation before or after the retreat, and single-room accommodation (available upon separate arrangement).',
 ];
 
 export const packingItems = [

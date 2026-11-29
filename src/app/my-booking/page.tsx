@@ -73,8 +73,8 @@ function StatusBadge({ status }: { status: string }) {
 function PlanTypeLabel({ planType }: { planType: string }) {
   const labels: Record<string, string> = {
     full: 'Full Payment',
-    two_parts: 'Two Instalments',
-    three_parts: 'Three Instalments',
+    two_parts: 'Two installments',
+    three_parts: 'Three installments',
   };
   return <>{labels[planType] || planType}</>;
 }
@@ -86,7 +86,7 @@ export default function MyBookingPage() {
   const [error, setError] = useState('');
   const [booking, setBooking] = useState<BookingData | null>(null);
   const [plan, setPlan] = useState<PlanData | null>(null);
-  const [installments, setInstallments] = useState<Installment[]>([]);
+  const [installments, setinstallments] = useState<Installment[]>([]);
   const [showWiseDetails, setShowWiseDetails] = useState(false);
   const [showCancelForm, setShowCancelForm] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -111,7 +111,7 @@ export default function MyBookingPage() {
       }
       setBooking(data.booking);
       setPlan(data.plan);
-      setInstallments(data.installments || []);
+      setinstallments(data.installments|| []);
     } catch {
       setError('Something went wrong. Please try again.');
     } finally {
@@ -150,7 +150,7 @@ export default function MyBookingPage() {
     }
   };
 
-  const hasUnpaidInstallments = installments.some((i) => ['upcoming', 'overdue', 'pending_verification'].includes(i.status));
+  const hasUnpaidinstallments= installments.some((i) => ['upcoming', 'overdue', 'pending_verification'].includes(i.status));
   const nextUnpaid = installments.find((i) => ['upcoming', 'overdue'].includes(i.status));
 
   return (
@@ -289,7 +289,7 @@ export default function MyBookingPage() {
                         </div>
                         <div>
                           <p className="font-sans text-[12px] font-light text-[#F1EEE7]">
-                            Instalment {inst.installment_number}
+                            installment {inst.installment_number}
                           </p>
                           <p className="font-sans text-[11px] font-light text-[#EBE7DE]/50">
                             {inst.status === 'paid' && inst.paid_at
@@ -309,7 +309,7 @@ export default function MyBookingPage() {
             )}
 
             {/* Wise Bank Details (for unpaid installments) */}
-            {hasUnpaidInstallments && (
+            {hasUnpaidinstallments&& (
               <div className="border border-[#E6DCC8]/15 bg-[#141416]">
                 <button
                   onClick={() => setShowWiseDetails((v) => !v)}
@@ -323,7 +323,7 @@ export default function MyBookingPage() {
                 {showWiseDetails && nextUnpaid && (
                   <div className="border-t border-[#E6DCC8]/10 p-6">
                     <p className="font-sans text-[11px] font-light text-[#EBE7DE]/60 mb-5 leading-[1.6]">
-                      Transfer the amount for your next instalment to the account below. Use the reference exactly as shown so we can match your payment.
+                      Transfer the amount for your next installment to the account below. Use the reference exactly as shown so we can match your payment.
                     </p>
                     <div className="space-y-3">
                       {[

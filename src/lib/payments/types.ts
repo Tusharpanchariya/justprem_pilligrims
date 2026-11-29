@@ -4,7 +4,7 @@ export type PaymentProvider = 'paypal' | 'wise' | 'bank_transfer';
 
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded';
 
-export type InstallmentStatus =
+export type installmentstatus =
   | 'paid'
   | 'pending_verification'
   | 'upcoming'
@@ -63,7 +63,7 @@ export interface Installment {
   amount_cents: number;
   currency: string;
   due_date: string;
-  status: InstallmentStatus;
+  status: installmentstatus;
   paid_at?: string | null;
   payment_id?: string | null;
   created_at: string;

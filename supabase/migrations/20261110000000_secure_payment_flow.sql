@@ -37,11 +37,11 @@ DROP POLICY IF EXISTS "anon_insert_payments" ON public.payments;
 DROP POLICY IF EXISTS "anon_insert_cancellation_requests" ON public.cancellation_requests;
 DROP POLICY IF EXISTS "public_read_cancellation_requests" ON public.cancellation_requests;
 DROP POLICY IF EXISTS "service_read_audit_logs" ON public.payment_audit_logs;
--- Atomically persist a booking, its plan, and every scheduled instalment.
+-- Atomically persist a booking, its plan, and every scheduled installment.
 CREATE OR REPLACE FUNCTION public.create_booking_payment_plan(
   p_booking JSONB,
   p_plan JSONB,
-  p_installments JSONB
+  p_installmentsJSONB
 ) RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -81,7 +81,7 @@ BEGIN
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_installments)
   LOOP
-    INSERT INTO public.installments (
+    INSERT INTO public.installments(
       id, payment_plan_id, installment_number, amount_cents, currency, due_date, status
     ) VALUES (
       (v_item->>'id')::UUID, v_plan_id, (v_item->>'installment_number')::INTEGER,
@@ -131,13 +131,13 @@ BEGIN
   WHERE id = v_payment.id;
 
   IF v_payment.installment_id IS NOT NULL THEN
-    UPDATE public.installments SET status = 'paid', paid_at = now(), payment_id = v_payment.id, updated_at = now()
+    UPDATE public.installmentsSET status = 'paid', paid_at = now(), payment_id = v_payment.id, updated_at = now()
     WHERE id = v_payment.installment_id AND status <> 'paid';
-    IF NOT FOUND THEN RAISE EXCEPTION 'Instalment already paid or unavailable'; END IF;
+    IF NOT FOUND THEN RAISE EXCEPTION 'installment already paid or unavailable'; END IF;
   END IF;
 
   SELECT COALESCE(SUM(amount_cents), 0) INTO v_outstanding
-  FROM public.installments WHERE payment_plan_id = v_payment.payment_plan_id AND status <> 'paid';
+  FROM public.installmentsWHERE payment_plan_id = v_payment.payment_plan_id AND status <> 'paid';
   UPDATE public.payment_plans SET outstanding_amount_cents = v_outstanding,
     status = CASE WHEN v_outstanding = 0 THEN 'completed' ELSE 'active' END,
     updated_at = now()
@@ -169,13 +169,13 @@ DECLARE
   v_payment_id UUID;
   v_outstanding BIGINT;
 BEGIN
-  SELECT i.* INTO v_installment FROM public.installments i
+  SELECT i.* INTO v_installment FROM public.installmentsi
   JOIN public.payment_plans pp ON pp.id = i.payment_plan_id
   WHERE i.id = p_installment_id AND pp.booking_id = p_booking_id
   FOR UPDATE OF i;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Booking instalment not found'; END IF;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Booking installment not found'; END IF;
   IF v_installment.amount_cents <> p_amount_cents THEN RAISE EXCEPTION 'Transfer amount mismatch'; END IF;
-  IF v_installment.status = 'paid' THEN RAISE EXCEPTION 'Instalment is already paid'; END IF;
+  IF v_installment.status = 'paid' THEN RAISE EXCEPTION 'installment is already paid'; END IF;
   IF EXISTS (SELECT 1 FROM public.payments WHERE provider = 'wise' AND provider_transaction_id = p_transfer_reference) THEN
     RAISE EXCEPTION 'Transfer reference has already been reconciled';
   END IF;
@@ -189,10 +189,10 @@ BEGIN
     'bank_transfer', now(), 'admin_manual_reconciliation')
   RETURNING id INTO v_payment_id;
 
-  UPDATE public.installments SET status = 'paid', paid_at = now(), payment_id = v_payment_id, updated_at = now()
+  UPDATE public.installmentsSET status = 'paid', paid_at = now(), payment_id = v_payment_id, updated_at = now()
   WHERE id = v_installment.id;
   SELECT COALESCE(SUM(amount_cents), 0) INTO v_outstanding
-  FROM public.installments WHERE payment_plan_id = v_plan.id AND status <> 'paid';
+  FROM public.installmentsWHERE payment_plan_id = v_plan.id AND status <> 'paid';
   UPDATE public.payment_plans SET outstanding_amount_cents = v_outstanding,
     status = CASE WHEN v_outstanding = 0 THEN 'completed' ELSE 'active' END, updated_at = now()
   WHERE id = v_plan.id;
@@ -224,7 +224,7 @@ BEGIN
   IF v_payment.payment_status <> 'pending' THEN RAISE EXCEPTION 'Only pending payments can be marked failed'; END IF;
   UPDATE public.payments SET payment_status = 'failed', provider_transaction_id = p_provider_transaction_id
   WHERE id = v_payment.id;
-  UPDATE public.installments SET status = 'failed', updated_at = now()
+  UPDATE public.installmentsSET status = 'failed', updated_at = now()
   WHERE id = v_payment.installment_id AND status <> 'paid';
   INSERT INTO public.payment_audit_logs (booking_id, action, performed_by, previous_status, new_status, metadata)
   VALUES (v_payment.booking_id, 'provider_payment_failed', 'paypal_webhook', 'pending', 'failed',
@@ -338,7 +338,7 @@ BEGIN
       WHERE payment_id = v_refund.payment_id AND refund_status = 'completed';
     UPDATE public.payments SET payment_status = 'refunded'
       WHERE id = v_refund.payment_id AND v_refunded >= amount_cents;
-    UPDATE public.installments SET status = 'refunded', updated_at = now()
+    UPDATE public.installmentsSET status = 'refunded', updated_at = now()
       WHERE id = (SELECT installment_id FROM public.payments WHERE id = v_refund.payment_id)
         AND v_refunded >= (SELECT amount_cents FROM public.payments WHERE id = v_refund.payment_id);
   END IF;

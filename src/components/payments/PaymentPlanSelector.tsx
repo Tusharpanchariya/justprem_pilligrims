@@ -139,13 +139,13 @@ export default function PaymentPlanSelector({
     preferredInstallmentPlan;
 
   const withinBookingWindow = isInstallmentBookingWindowOpen();
-  // Installments are available for all countries as long as we are within the booking window
+  // installmentsare available for all countries as long as we are within the booking window
   const installmentAvailable = withinBookingWindow;
-  const isInstallmentSelected = selectedPlan !== 'full';
-  const selectedDetails = isInstallmentSelected ? installmentPlan : plans[0];
+  const isinstallmentselected = selectedPlan !== 'full';
+  const selectedDetails = isinstallmentselected ? installmentPlan : plans[0];
   const country = getCountryByCode(selectedCountryCode);
   const currencyDisclosure = getCurrencyConversionDisclosure(selectedCountryCode);
-  const remainingInstallments = installmentPlan.installments.filter((item) => !item.isInitial);
+  const remaininginstallments= installmentPlan.installments.filter((item) => !item.isInitial);
   const ordinal = (value: number) => (value === 2 ? '2nd' : value === 3 ? 'Final' : `${value}th`);
 
   const choosePlan = (plan: PlanType) => {
@@ -168,7 +168,7 @@ export default function PaymentPlanSelector({
             <input
               type="radio"
               name="payment-plan"
-              checked={isInstallmentSelected}
+              checked={isinstallmentselected}
               disabled={disabled || !installmentAvailable}
               onChange={() => choosePlan(installmentPlan.planType)}
               className="h-5 w-5 accent-[#159f78]"
@@ -180,7 +180,7 @@ export default function PaymentPlanSelector({
 
         <div className="ml-8 mt-4 space-y-3 text-[13px] text-[#EBE7DE]/80">
           <div className="grid grid-cols-[1fr_1fr_auto] gap-3">
-            <span>Deposit (1st instalment)</span>
+            <span>Deposit (1st installment)</span>
             <span>Due at booking</span>
             <strong>
               {formatCentsToEuros(installmentPlan.installments[0].amountCents - bookingDueExtraCents)}
@@ -193,7 +193,7 @@ export default function PaymentPlanSelector({
               <strong>{formatCentsToEuros(bookingDueExtraCents)}</strong>
             </div>
           )}
-          {remainingInstallments.map((item) => (
+          {remaininginstallments.map((item) => (
             <div key={item.number} className="grid grid-cols-[1fr_1fr_auto] gap-3">
               <span>{ordinal(item.number)} payment</span>
               <span>{item.formattedDueDate}</span>
@@ -201,14 +201,14 @@ export default function PaymentPlanSelector({
             </div>
           ))}
           <p className="pt-1 text-xs text-[#EBE7DE]/50">
-            The deposit is the first instalment, not an extra charge. Selected add-ons are due at booking. Pay
-            future instalments manually by their due dates; we do not automatically charge your payment method.
+            The deposit is the first installment, not an extra charge. Selected add-ons are due at booking. Pay
+            future installmentsmanually by their due dates; we do not automatically charge your payment method.
           </p>
         </div>
 
         {!installmentAvailable && !withinBookingWindow && (
           <p className="ml-8 mt-3 text-xs text-amber-200/70">
-            Installments are available for bookings through January 31, 2027. Choose full payment after this
+            installmentsare available for bookings through January 31, 2027. Choose full payment after this
             date.
           </p>
         )}
@@ -227,7 +227,7 @@ export default function PaymentPlanSelector({
             <input
               type="radio"
               name="payment-plan"
-              checked={!isInstallmentSelected}
+              checked={!isinstallmentselected}
               disabled={disabled}
               onChange={() => choosePlan('full')}
               className="h-5 w-5 accent-[#159f78]"
@@ -240,7 +240,7 @@ export default function PaymentPlanSelector({
 
       <details className="border-t border-[#E6DCC8]/15 px-5 py-3">
         <summary className="cursor-pointer text-xs text-[#EBE7DE]/50">
-          Payment country and approved instalment terms
+          Payment country and approved installment terms
         </summary>
         <label className="mt-3 block text-xs text-[#EBE7DE]/70">
           Country or region
@@ -259,10 +259,10 @@ export default function PaymentPlanSelector({
         </label>
       </details>
 
-      {isInstallmentSelected && installmentAvailable && (
+      {isinstallmentselected && installmentAvailable && (
         <div className="space-y-3 border-t border-[#E6DCC8]/15 px-5 py-3">
           <details className="text-xs text-[#EBE7DE]/70">
-            <summary className="cursor-pointer">Read approved instalment and cancellation terms</summary>
+            <summary className="cursor-pointer">Read approved installment and cancellation terms</summary>
             <p className="mt-2 whitespace-pre-wrap">{eligibility.termsText}</p>
             <p className="mt-2 whitespace-pre-wrap">{eligibility.cancellationPolicyText}</p>
           </details>
@@ -273,14 +273,14 @@ export default function PaymentPlanSelector({
               onChange={(event) => onTermsAcceptedChange(event.target.checked)}
               className="mt-0.5 accent-emerald-500"
             />
-            <span>I have read and agree to the approved instalment and cancellation terms.</span>
+            <span>I have read and agree to the approved installment and cancellation terms.</span>
           </label>
         </div>
       )}
 
       <div className="flex items-center justify-between border-t border-[#E6DCC8]/15 bg-[#101012] px-5 py-3 text-sm">
         <span className="text-[#EBE7DE]/60">
-          {isInstallmentSelected ? 'Instalment plan total' : 'Total due today'}
+          {isinstallmentselected ? 'installment plan total' : 'Total due today'}
         </span>
         <strong className="text-[#F1EEE7]">{selectedDetails.formattedTotal}</strong>
       </div>
