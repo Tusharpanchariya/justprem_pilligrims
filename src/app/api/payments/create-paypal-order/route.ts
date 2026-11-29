@@ -55,7 +55,12 @@ export async function POST(req: NextRequest) {
 
         if (plan) {
           planId = plan.id;
-          const unpaidList = (plan.installmentsas Array<{ id: string; installment_number: number; amount_cents: number; status: string }> || [])
+          const unpaidList = ((plan.installments ?? []) as Array<{
+            id: string;
+            installment_number: number;
+            amount_cents: number;
+            status: string;
+          }>)
             .filter((i) => i.status !== 'paid')
             .sort((a, b) => a.installment_number - b.installment_number);
 
