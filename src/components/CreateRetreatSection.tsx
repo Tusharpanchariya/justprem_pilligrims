@@ -130,13 +130,13 @@ export default function CreateRetreatSection({ onEnquire }: CreateRetreatSection
                   transition={{ duration: 1.25, ease: easing, delay: 0.3 }}
                   className="h-full w-full"
                 >
-                  <img
+                  {/* <img
                     src="/places_images/chomrong.webp"
                     alt="Serene mountain retreat sanctuary with terraced hills and stone lodges"
                     className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
                     loading="lazy"
                     decoding="async"
-                  />
+                  /> */}
 
                   {/* Subtle warm ambient film treatment layer */}
                   <div className="absolute inset-0 bg-[#F3EFE5]/5 mix-blend-multiply pointer-events-none" />

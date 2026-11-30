@@ -201,8 +201,8 @@ export default function PaymentPlanSelector({
             </div>
           ))}
           <p className="pt-1 text-xs text-[#EBE7DE]/50">
-            The deposit is the first installment, not an extra charge. Selected add-ons are due at booking. Pay
-            future installmentsmanually by their due dates; we do not automatically charge your payment method.
+           The deposit is the first installment and is non-refundable. Payment links for the remaining installments will be sent to your registered email on each due date. All payments must be made manually.
+All prices are in Euros (€). Payments in other currencies are converted by your bank or card issuer at the applicable exchange rate. Any additional bank or conversion fees are the participant's responsibility.
           </p>
         </div>
 

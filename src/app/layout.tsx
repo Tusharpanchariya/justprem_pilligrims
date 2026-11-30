@@ -3,9 +3,9 @@ import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 
 export const metadata: Metadata = {
-  title: "JustPrem | Sacred Journeys, Pilgrimages & Himalayan Wisdom",
-  description: "Journeys that take you closer to what matters. Immerse in sacred pilgrimages, devotional music, silence retreats, and authentic human connection across the Himalayas.",
-  keywords: ["JustPrem", "Himalayan Pilgrimage", "Nepal Pilgrimage", "Bhakti Retreat", "Sacred Music", "Meditation", "Spiritual Travel"],
+  title: "Heart of the Himalayas | Nepal Retreat by JustPrem",
+  description: "Join JustPrem in Nepal from 24 April to 5 May 2027 for the Heart of the Himalayas pilgrimage and retreat.",
+  keywords: ["JustPrem", "Nepal Retreat", "Heart of the Himalayas", "Himalayan Pilgrimage"],
 };
 
 export default function RootLayout({

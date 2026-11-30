@@ -40,15 +40,15 @@ const destinations: Destination[] = [
     story:
       'Tadapani is a small mountain settlement at around 2,630 metres, surrounded by rhododendron forests and offering beautiful Himalayan views. It’s a peaceful stop along our trekking route and a place to get acquainted with the traditions of the Gurung people. Its name is often translated as “far water,” showing the rich cultural heritage of mountain life in Nepal.',
   },
-  {
-    num: '04',
-    name: 'Chomrong',
-    desc: 'Stone steps &middot. heart of the Annapurna sanctuary',
-    img: '/places_images/chomrong.webp',
-    elevation: '~2,165 m',
-    story:
-      'Chomrong is a beautiful mountain village at around 2,165 metres, often known as the Gateway to Annapurna Base Camp. With its traditional mountain atmosphere and stunning views of the surrounding Himalayan peaks, it will offer us a chance to rest and experience life in the mountains.',
-  },
+  // {
+  //   num: '04',
+  //   name: 'Chomrong',
+  //   desc: 'Stone steps &middot. heart of the Annapurna sanctuary',
+  //   img: '/places_images/chomrong.webp',
+  //   elevation: '~2,165 m',
+  //   story:
+  //     'Chomrong is a beautiful mountain village at around 2,165 metres, often known as the Gateway to Annapurna Base Camp. With its traditional mountain atmosphere and stunning views of the surrounding Himalayan peaks, it will offer us a chance to rest and experience life in the mountains.',
+  // },
   {
     num: '05',
     name: 'Poon Hill',

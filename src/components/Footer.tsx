@@ -16,7 +16,7 @@ export default function Footer({ onEnquire }: FooterProps) {
           {/* Brand */}
           <div className="lg:col-span-2">
             <Link
-              href="/"
+              href="/pilgrimages/nepal"
               className="font-serif text-3xl font-light tracking-wide text-[#F5F1E8] flex items-center gap-2 group"
             >
               <span className="text-[#A4AB92] font-serif italic text-xl transition-transform group-hover:scale-110">
@@ -25,70 +25,54 @@ export default function Footer({ onEnquire }: FooterProps) {
               <span>JustPrem</span>
             </Link>
             <p className="mt-6 max-w-sm text-sm font-light leading-relaxed text-[#C0B9AA]">
-              Journeys that take you closer to what matters. Sacred pilgrimages, devotional music, silence retreats, and authentic human experiences across the globe.
+              Join us in Nepal for the Heart of the Himalayas retreat, a pilgrimage through sacred places and mountain landscapes.
             </p>
           </div>
 
           {/* Links */}
           <div>
             <p className="mb-6 text-[10px] uppercase tracking-[0.25em] text-[#9EA68B] font-semibold">
-              Explore &amp; Navigate
+              The Retreat
             </p>
             <ul className="space-y-3">
               <li>
                 <Link
-                  href="/retreats-and-pilgrimages"
+                  href="/pilgrimages/nepal#intro"
                   className="text-sm font-light text-[#C0B9AA] transition-colors hover:text-[#F5F1E8]"
                 >
-                  Retreats &amp; Pilgrimages
+                  About the Retreat
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/pilgrimages"
+                  href="/pilgrimages/nepal#journey"
                   className="text-sm font-light text-[#C0B9AA] transition-colors hover:text-[#F5F1E8]"
                 >
-                  Nepal Pilgrimages
+                  The Journey
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/retreats"
+                  href="/pilgrimages/nepal#experiences"
                   className="text-sm font-light text-[#C0B9AA] transition-colors hover:text-[#F5F1E8]"
                 >
-                  Retreats Archive
+                  Experiences
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/our-story"
+                  href="/pilgrimages/nepal#package"
                   className="text-sm font-light text-[#C0B9AA] transition-colors hover:text-[#F5F1E8]"
                 >
-                  Our Story
+                  Package &amp; Booking
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/gallery"
+                  href="/pilgrimages/nepal#faq"
                   className="text-sm font-light text-[#C0B9AA] transition-colors hover:text-[#F5F1E8]"
                 >
-                  Gallery
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/testimonials"
-                  className="text-sm font-light text-[#C0B9AA] transition-colors hover:text-[#F5F1E8]"
-                >
-                  Testimonials
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/connect"
-                  className="text-sm font-light text-[#C0B9AA] transition-colors hover:text-[#F5F1E8]"
-                >
-                  Connect
+                  Frequently Asked Questions
                 </Link>
               </li>
               <li>
@@ -105,7 +89,7 @@ export default function Footer({ onEnquire }: FooterProps) {
           {/* Contact + Social */}
           <div>
             <p className="mb-6 text-[10px] uppercase tracking-[0.25em] text-[#9EA68B] font-semibold">
-              Sacred Connect
+              Retreat Contact
             </p>
             <ul className="space-y-3">
               <li>
@@ -154,7 +138,7 @@ export default function Footer({ onEnquire }: FooterProps) {
                 onClick={onEnquire}
                 className="w-full py-3 border border-[#484D3B] text-xs uppercase tracking-[0.2em] font-medium text-[#F5F1E8] hover:bg-[#F5F1E8] hover:text-[#23251D] hover:border-[#F5F1E8] transition-all duration-300 rounded-sm"
               >
-                Enquire for Journeys
+                Enquire about the Retreat
               </button>
             </div>
           </div>
@@ -166,10 +150,10 @@ export default function Footer({ onEnquire }: FooterProps) {
         {/* Bottom */}
         <div className="mt-8 flex flex-col items-center justify-between gap-4 md:flex-row">
           <p className="text-[10px] uppercase tracking-[0.2em] text-[#868C76]">
-            &copy; {new Date().getFullYear()} JustPrem &middot; Global Spiritual Community
+            &copy; {new Date().getFullYear()} JustPrem &middot; Nepal Retreat
           </p>
           <p className="text-[10px] uppercase tracking-[0.2em] text-[#868C76]">
-            Journeys that take you closer to what matters
+              Heart of the Himalayas · Nepal Retreat
           </p>
         </div>
       </div>

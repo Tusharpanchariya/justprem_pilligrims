@@ -31,7 +31,7 @@ const team = [
   },
   {
     name: 'Aika',
-    role: 'Team Member',
+    role: 'community manager ',
     bio: 'Aika is a passionate traveller, kirtan leader and singer whose musical journey began over a decade ago. Having explored much of SE Asia, she brings together her love of music, spiritual practice and community. As the Community Manager of Just Prem, Aika is the core smile of the team. Her vibrant presence, compassion and dedication inspire those around her.',
     img: aikaImg,
     link: 'Instagram',

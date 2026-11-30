@@ -152,7 +152,7 @@ export default function Package({ onEnquire }: PackageProps) {
               Flexible installment Plans
             </h3>
             <p className="font-sans text-[13px] font-light leading-relaxed text-[#EBE7DE]/70 mb-6">
-              Reserve your place with an initial booking deposit and pay the remaining balance in scheduled installmentsbefore departure.
+              Reserve your place with an initial booking deposit and pay the remaining balance in scheduled installments before departure.
             </p>
 
             {/* Early Bird Schedule Card */}
@@ -212,8 +212,8 @@ export default function Package({ onEnquire }: PackageProps) {
 
             {/* Clarity notes */}
             <div className="border-t border-[#E6DCC8]/10 pt-4 mb-6 space-y-2 font-sans text-[11px] leading-relaxed text-[#EBE7DE]/60">
-              <p>&bull; <strong>Deposit is part of total:</strong> The &euro;660 deposit is your first installment, not an extra fee.</p>
-              <p>&bull; <strong>Booking deadline:</strong> installment options are available for bookings confirmed by 31 January 2027.</p>
+              <p>&bull; <strong>Deposit is part of total:</strong> The &euro;660 deposit is your first installment, non-refundable</p>
+              <p>&bull; <strong>Booking deadline:</strong> installment options are available for bookings confirmed by 28 February 2027.</p>
               <p>&bull; <strong>Manual payments:</strong> We do not automatically charge your payment method; future installmentsare paid manually by their deadlines.</p>
             </div>
 
