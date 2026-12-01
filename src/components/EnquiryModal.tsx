@@ -5,7 +5,8 @@ import { countries } from '@/lib/countries';
 import PaymentPlanSelector from '@/components/payments/PaymentPlanSelector';
 import type { PlanType } from '@/lib/payments/types';
 import { calculateAllPaymentPlans } from '@/lib/payments/plans';
-import { DEFAULT_DEPARTURE_DATE, DEFAULT_INSTALLMENT_DUE_DATES, getRetreatPrices, isInstallmentBookingWindowOpen } from '@/lib/payments/catalog';
+import { DEFAULT_DEPARTURE_DATE, DEFAULT_INSTALLMENT_DUE_DATES, isInstallmentBookingWindowOpen } from '@/lib/payments/catalog';
+import { useRetreatPricing } from '@/hooks/useRetreatPricing';
 import { SUPPORTED_COUNTRIES } from '@/lib/payments/countries';
 import type { CountryEligibility } from '@/components/payments/PaymentPlanSelector';
 import { INITIAL_RETREAT_TERMS } from '@/lib/payments/initial-terms';
@@ -47,6 +48,7 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
   const [signedInPreview, setSignedInPreview] = useState(false);
   const [status, setStatus] = useState<'idle' | 'submitting' | 'payment-method' | 'paypal-checkout' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const retreatPricing = useRetreatPricing();
 
   useEffect(() => {
     if (open) {
@@ -120,8 +122,8 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
   };
 
   const selectedPlan = calculateAllPaymentPlans({
-    totalPriceCents: getRetreatPrices().fullPaymentCents,
-    installmentTotalPriceCents: getRetreatPrices().installmentTotalCents,
+    totalPriceCents: retreatPricing.fullPaymentCents,
+    installmentTotalPriceCents: retreatPricing.installmentTotalCents,
     countryCode,
     customDueDates: DEFAULT_INSTALLMENT_DUE_DATES,
   }).find((plan) => plan.planType === paymentPlan)!;
@@ -254,6 +256,7 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
         {status !== 'paypal-checkout' && status !== 'success' && <aside className="mb-8 border border-[#E6DCC8]/15 bg-[#141416] p-5 text-left lg:absolute lg:right-10 lg:top-24 lg:mb-0 lg:w-[340px]">
           <h3 className="mb-4 font-sans text-xs font-medium text-[#F1EEE7]">Your Booking</h3>
           <p className="border-b border-[#E6DCC8]/10 pb-3 text-[12px] text-[#EBE7DE]/70">Heart of the Himalayas · Apr 2027</p>
+          {retreatPricing.paymentTest && <p className="mt-3 border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-[10px] uppercase tracking-[0.15em] text-amber-200">Live PayPal payment test · €10</p>}
           <div className="mt-4 flex justify-between text-[12px]"><span className="text-[#EBE7DE]/60">Retreat total</span><span className="text-[#F1EEE7]">{selectedPlan.formattedTotal}</span></div>
           <div className="mt-3 flex justify-between border-t border-[#E6DCC8]/10 pt-3 text-[12px]"><span className="font-medium text-[#F1EEE7]">Due at booking</span><span className="font-medium text-[#F1EEE7]">{selectedPlan.formattedInitial}</span></div>
           {selectedPlan.remainingBalanceCents > 0 && <div className="mt-2 flex justify-between text-[11px]"><span className="text-[#EBE7DE]/50">Remaining balance</span><span className="text-[#EBE7DE]/70">{selectedPlan.formattedRemaining}</span></div>}
@@ -505,8 +508,8 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
               </section>}
               <AgreementReader open={step === 2 && agreementDialogOpen} initialName={signerFullName || `${firstName} ${lastName}`.trim()} onCancel={() => setAgreementDialogOpen(false)} onSigned={(signedName, previewOnly) => { setSignerFullName(signedName); setAgreementAccepted(true); setAgreementSigned(true); setSignedInPreview(previewOnly); setAgreementDialogOpen(false); }} />
               {step === 3 && <PaymentPlanSelector
-                totalPriceCents={getRetreatPrices().fullPaymentCents}
-                installmentTotalPriceCents={getRetreatPrices().installmentTotalCents}
+                totalPriceCents={retreatPricing.fullPaymentCents}
+                installmentTotalPriceCents={retreatPricing.installmentTotalCents}
                 departureDate={DEFAULT_DEPARTURE_DATE}
                 selectedCountryCode={countryCode}
                 onCountryChange={(code) => {
@@ -520,8 +523,9 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
                 termsAccepted={termsAccepted}
                 onTermsAcceptedChange={setTermsAccepted}
                 onEligibilityChange={handleEligibilityChange}
+                disabled={!retreatPricing.ready}
                 continueDisabled={status === 'submitting' || (paymentPlan !== 'full' && !termsAccepted)}
-                continueLabel={status === 'submitting' ? 'Saving booking…' : 'Continue'}
+                continueLabel={!retreatPricing.ready ? 'Loading price…' : status === 'submitting' ? 'Saving booking…' : 'Continue'}
               />}
 
               {/* Payment method */}

@@ -1,139 +1,206 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { getPayPalAccessToken, getPayPalApiBaseUrl } from '@/lib/payments/paypal-server';
+import { getEffectiveRetreatPrices, isAuthorizedPaymentTestEmail, isRetreatPaymentTestMode, PAYMENT_TEST_PRICE_CENTS } from '@/lib/payments/server-pricing';
 
 export const dynamic = 'force-dynamic';
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export async function POST(req: NextRequest) {
   try {
-    const { bookingId, installmentId } = await req.json();
-    if (typeof bookingId !== 'string') {
-      return NextResponse.json({ error: 'Booking ID is required.' }, { status: 400 });
-    }
-
-    let installmentAmountCents = 66000;
-    let installmentNumber = 1;
-    let bookingReference = 'JP-2027';
-    let planId: string | null = null;
-    let actualInstallmentId = installmentId || crypto.randomUUID();
-
+    let body: { bookingId?: unknown; installmentId?: unknown };
     try {
-      if (installmentId) {
-        const { data: installment } = await supabaseServer
-          .from('installments')
-          .select('id, payment_plan_id, installment_number, amount_cents, currency, due_date, status')
-          .eq('id', installmentId)
-          .maybeSingle();
-
-        if (installment) {
-          installmentAmountCents = Number(installment.amount_cents);
-          installmentNumber = installment.installment_number;
-          planId = installment.payment_plan_id;
-          actualInstallmentId = installment.id;
-        }
-      }
-
-      const { data: booking } = await supabaseServer
-        .from('bookings')
-        .select('id, booking_reference, customer_email, total_price_cents')
-        .eq('id', bookingId)
-        .maybeSingle();
-
-      if (booking) {
-        bookingReference = booking.booking_reference;
-        if (!installmentId && booking.total_price_cents) {
-          installmentAmountCents = Number(booking.total_price_cents);
-        }
-      }
-
-      if (!planId) {
-        const { data: plan } = await supabaseServer
-          .from('payment_plans')
-          .select('id, plan_type, total_amount_cents, remaining_balance_cents, installments(id, installment_number, amount_cents, status)')
-          .eq('booking_id', bookingId)
-          .maybeSingle();
-
-        if (plan) {
-          planId = plan.id;
-          const unpaidList = ((plan.installments ?? []) as Array<{
-            id: string;
-            installment_number: number;
-            amount_cents: number;
-            status: string;
-          }>)
-            .filter((i) => i.status !== 'paid')
-            .sort((a, b) => a.installment_number - b.installment_number);
-
-          if (unpaidList.length > 0) {
-            actualInstallmentId = unpaidList[0].id;
-            installmentAmountCents = Number(unpaidList[0].amount_cents);
-            installmentNumber = unpaidList[0].installment_number;
-          } else if (plan.plan_type === 'full') {
-            installmentAmountCents = Number(plan.total_amount_cents);
-          }
-        }
-      }
-    } catch (dbErr) {
-      console.warn('[create-paypal-order] DB lookup warning (using fallbacks):', dbErr);
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
     }
 
-    const paymentId = crypto.randomUUID();
-    const invoiceId = `${bookingReference}-P${installmentNumber}-${paymentId.slice(0, 8)}`;
-
-    try {
-      await supabaseServer.from('payments').insert({
-        id: paymentId,
-        booking_id: bookingId,
-        payment_plan_id: planId,
-        installment_id: actualInstallmentId,
-        provider: 'paypal',
-        provider_invoice_id: invoiceId,
-        amount_cents: installmentAmountCents,
-        currency: 'EUR',
-        payment_status: 'pending',
-        payment_method: 'paypal',
-      });
-    } catch (insertErr) {
-      console.warn('[create-paypal-order] Payment record insert warning:', insertErr);
+    const { bookingId, installmentId } = body;
+    if (typeof bookingId !== 'string' || !UUID_PATTERN.test(bookingId) ||
+        (installmentId !== undefined && (typeof installmentId !== 'string' || !UUID_PATTERN.test(installmentId)))) {
+      return NextResponse.json({ error: 'A valid booking and installment are required.' }, { status: 400 });
     }
 
-    const amount = (installmentAmountCents / 100).toFixed(2);
+    const { data: booking, error: bookingError } = await supabaseServer
+      .from('bookings')
+      .select('id, booking_reference, customer_email, total_price_cents, currency, booking_status')
+      .eq('id', bookingId)
+      .maybeSingle();
+    if (bookingError) {
+      console.error('[create-paypal-order] Booking lookup failed:', bookingError);
+      return NextResponse.json({ error: 'Unable to validate this booking.' }, { status: 503 });
+    }
+    if (!booking) return NextResponse.json({ error: 'Booking was not found.' }, { status: 404 });
+    const markedAsPaymentTest = booking.booking_reference.startsWith('TEST-');
+    if (markedAsPaymentTest !== isRetreatPaymentTestMode() ||
+        (markedAsPaymentTest && !isAuthorizedPaymentTestEmail(booking.customer_email))) {
+      return NextResponse.json({ error: 'This booking is not eligible for payment in the current mode.' }, { status: 409 });
+    }
+    if (markedAsPaymentTest) {
+      try {
+        getEffectiveRetreatPrices();
+      } catch (error) {
+        console.error('[create-paypal-order] Payment test configuration error:', error);
+        return NextResponse.json({ error: 'Payment test configuration is unavailable.' }, { status: 503 });
+      }
+      if (Number(booking.total_price_cents) !== PAYMENT_TEST_PRICE_CENTS) {
+        return NextResponse.json({ error: 'The test booking total is not EUR 10.00.' }, { status: 409 });
+      }
+    }
+    if (['cancelled', 'cancellation_requested'].includes(booking.booking_status)) {
+      return NextResponse.json({ error: 'This booking is not eligible for payment.' }, { status: 409 });
+    }
+    if (booking.currency !== 'EUR') {
+      return NextResponse.json({ error: 'This booking has an unsupported currency.' }, { status: 409 });
+    }
+
+    const { data: plan, error: planError } = await supabaseServer
+      .from('payment_plans')
+      .select('id, plan_type, total_amount_cents, currency, status')
+      .eq('booking_id', booking.id)
+      .maybeSingle();
+    if (planError) {
+      console.error('[create-paypal-order] Payment plan lookup failed:', planError);
+      return NextResponse.json({ error: 'Unable to validate the payment plan.' }, { status: 503 });
+    }
+    if (!plan) return NextResponse.json({ error: 'Payment plan was not found.' }, { status: 409 });
+    if (plan.currency !== booking.currency || Number(plan.total_amount_cents) !== Number(booking.total_price_cents)) {
+      return NextResponse.json({ error: 'Booking and payment plan amounts do not match.' }, { status: 409 });
+    }
+
+    const { data: installments, error: installmentsError } = await supabaseServer
+      .from('installments')
+      .select('id, installment_number, amount_cents, currency, status')
+      .eq('payment_plan_id', plan.id)
+      .order('installment_number', { ascending: true });
+    if (installmentsError) {
+      console.error('[create-paypal-order] Installment lookup failed:', installmentsError);
+      return NextResponse.json({ error: 'Unable to validate the payment schedule.' }, { status: 503 });
+    }
+    if (!installments?.length) return NextResponse.json({ error: 'No payable installment was found.' }, { status: 409 });
+
+    const planTotalCents = Number(plan.total_amount_cents);
+    const installmentTotalCents = installments.reduce((sum, item) => sum + Number(item.amount_cents), 0);
+    if (!Number.isSafeInteger(planTotalCents) || planTotalCents <= 0 || installmentTotalCents !== planTotalCents ||
+        installments.some((item) => item.currency !== plan.currency || !Number.isSafeInteger(Number(item.amount_cents)) || Number(item.amount_cents) <= 0)) {
+      return NextResponse.json({ error: 'The saved payment schedule is inconsistent.' }, { status: 409 });
+    }
+
+    const installment = typeof installmentId === 'string'
+      ? installments.find((item) => item.id === installmentId)
+      : installments.find((item) => ['upcoming', 'overdue', 'failed'].includes(item.status));
+    if (!installment) return NextResponse.json({ error: 'The requested installment does not belong to this booking.' }, { status: 404 });
+    if (!['upcoming', 'overdue', 'failed'].includes(installment.status)) {
+      return NextResponse.json({ error: 'This installment is not eligible for payment.' }, { status: 409 });
+    }
+
+    const amountCents = Number(installment.amount_cents);
+    const { data: pendingPayments, error: pendingError } = await supabaseServer
+      .from('payments')
+      .select('id, amount_cents, currency, provider_invoice_id, provider_order_id')
+      .eq('provider', 'paypal')
+      .eq('installment_id', installment.id)
+      .eq('payment_status', 'pending')
+      .limit(1);
+    if (pendingError) {
+      console.error('[create-paypal-order] Pending payment lookup failed:', pendingError);
+      return NextResponse.json({ error: 'Unable to validate an existing payment attempt.' }, { status: 503 });
+    }
+
+    let payment = pendingPayments?.[0] || null;
+    if (payment && (Number(payment.amount_cents) !== amountCents || payment.currency !== plan.currency)) {
+      return NextResponse.json({ error: 'An existing payment attempt has a different amount.' }, { status: 409 });
+    }
+    if (payment?.provider_order_id) return NextResponse.json({ orderId: payment.provider_order_id });
+
+    if (!payment) {
+      const paymentId = crypto.randomUUID();
+      const invoiceId = `${booking.booking_reference}-P${installment.installment_number}-${paymentId.slice(0, 8)}`;
+      const { data: created, error: insertError } = await supabaseServer
+        .from('payments')
+        .insert({
+          id: paymentId,
+          booking_id: booking.id,
+          payment_plan_id: plan.id,
+          installment_id: installment.id,
+          provider: 'paypal',
+          provider_invoice_id: invoiceId,
+          amount_cents: amountCents,
+          currency: plan.currency,
+          payment_status: 'pending',
+          payment_method: 'paypal',
+        })
+        .select('id, amount_cents, currency, provider_invoice_id, provider_order_id')
+        .single();
+
+      if (insertError?.code === '23505') {
+        const { data: concurrentPayment, error: concurrentError } = await supabaseServer
+          .from('payments')
+          .select('id, amount_cents, currency, provider_invoice_id, provider_order_id')
+          .eq('provider', 'paypal')
+          .eq('installment_id', installment.id)
+          .eq('payment_status', 'pending')
+          .maybeSingle();
+        if (concurrentError || !concurrentPayment) {
+          console.error('[create-paypal-order] Could not retrieve concurrent payment attempt:', concurrentError);
+          return NextResponse.json({ error: 'A payment attempt is already being prepared. Please retry shortly.' }, { status: 409 });
+        }
+        payment = concurrentPayment;
+      } else if (insertError || !created) {
+        console.error('[create-paypal-order] Payment record insert failed:', insertError);
+        return NextResponse.json({ error: 'Unable to create a payment record.' }, { status: 503 });
+      } else {
+        payment = created;
+      }
+    }
+
+    if (Number(payment.amount_cents) !== amountCents || payment.currency !== plan.currency) {
+      return NextResponse.json({ error: 'The payment record does not match the saved installment.' }, { status: 409 });
+    }
+    if (payment.provider_order_id) return NextResponse.json({ orderId: payment.provider_order_id });
+
+    const invoiceId = payment.provider_invoice_id || `${booking.booking_reference}-P${installment.installment_number}-${payment.id.slice(0, 8)}`;
     const token = await getPayPalAccessToken();
     const orderResponse = await fetch(`${getPayPalApiBaseUrl()}/v2/checkout/orders`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'PayPal-Request-Id': paymentId,
+        // Reuse the payment ID so retries return the same PayPal order.
+        'PayPal-Request-Id': payment.id,
       },
       body: JSON.stringify({
         intent: 'CAPTURE',
-        purchase_units: [
-          {
-            reference_id: actualInstallmentId,
-            custom_id: bookingId,
-            invoice_id: invoiceId,
-            description: `JustPrem pilgrimage payment ${invoiceId}`,
-            amount: { currency_code: 'EUR', value: amount },
-          },
-        ],
+        purchase_units: [{
+          reference_id: installment.id,
+          custom_id: booking.id,
+          invoice_id: invoiceId,
+          description: `JustPrem Nepal retreat payment ${invoiceId}`,
+          amount: { currency_code: plan.currency, value: (amountCents / 100).toFixed(2) },
+        }],
       }),
       cache: 'no-store',
     });
 
-    const order = await orderResponse.json();
+    let order: { id?: unknown; name?: unknown };
+    try {
+      order = await orderResponse.json();
+    } catch {
+      order = {};
+    }
     if (!orderResponse.ok || typeof order.id !== 'string') {
-      console.error('[create-paypal-order] PayPal order creation failed:', orderResponse.status, order);
+      console.error('[create-paypal-order] PayPal order creation failed:', orderResponse.status, order.name);
       return NextResponse.json({ error: 'PayPal could not create the payment request.' }, { status: 502 });
     }
 
-    try {
-      await supabaseServer
-        .from('payments')
-        .update({ provider_order_id: order.id })
-        .eq('id', paymentId);
-    } catch (updateErr) {
-      console.warn('[create-paypal-order] Order ID update warning:', updateErr);
+    const { error: updateError } = await supabaseServer
+      .from('payments')
+      .update({ provider_order_id: order.id })
+      .eq('id', payment.id);
+    if (updateError) {
+      console.error('[create-paypal-order] Could not save the PayPal order reference:', updateError);
+      return NextResponse.json({ error: 'PayPal created an order, but it could not be linked to the booking. Please retry.' }, { status: 503 });
     }
 
     return NextResponse.json({ orderId: order.id });

@@ -22,9 +22,23 @@ import {
 } from '@/lib/payments/installment-terms';
 import { INITIAL_RETREAT_TERMS } from '@/lib/payments/initial-terms';
 import { sendTransactionalEmail } from '@/lib/email/email-service';
+import { getEffectiveRetreatPrices, isAuthorizedPaymentTestEmail, isRetreatPaymentTestMode, PAYMENT_TEST_TERMS_VERSION_SUFFIX, withPaymentTestTerms, type EffectiveRetreatPrices } from '@/lib/payments/server-pricing';
 
-function generateBookingReference(): string {
-  return `JP-2027-${randomBytes(6).toString('hex').toUpperCase()}`;
+function generateBookingReference(paymentTest: boolean): string {
+  return `${paymentTest ? 'TEST-' : ''}JP-2027-${randomBytes(6).toString('hex').toUpperCase()}`;
+}
+
+export async function GET() {
+  try {
+    const prices = getEffectiveRetreatPrices();
+    return NextResponse.json(
+      { fullPaymentCents: prices.fullPaymentCents, installmentTotalCents: prices.installmentTotalCents, currency: 'EUR', paymentTest: prices.paymentTest },
+      { headers: { 'Cache-Control': 'no-store, max-age=0' } },
+    );
+  } catch (error) {
+    console.error('[create-booking] Pricing configuration error:', error);
+    return NextResponse.json({ error: 'Retreat pricing is temporarily unavailable.' }, { status: 503 });
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -53,6 +67,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid email address' }, { status: 400 });
     }
 
+    const paymentTest = isRetreatPaymentTestMode();
+    let retreatPrices: EffectiveRetreatPrices;
+    try {
+      retreatPrices = getEffectiveRetreatPrices();
+    } catch (error) {
+      console.error('[create-booking] Payment test configuration error:', error);
+      return NextResponse.json({ error: 'Booking is temporarily unavailable.' }, { status: 503 });
+    }
+    if (paymentTest && !isAuthorizedPaymentTestEmail(email)) {
+      return NextResponse.json({ error: 'Online booking is temporarily restricted to the designated payment test account.' }, { status: 403 });
+    }
+
     const country = getCountryByCode(countryCode);
 
     if (!['full', 'two_parts', 'three_parts'].includes(planType)) {
@@ -79,8 +105,8 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      approvedTermsVersion = INSTALLMENT_TERMS_VERSION;
-      approvedTermsText = INSTALLMENT_TERMS_TEXT;
+      approvedTermsVersion = `${INSTALLMENT_TERMS_VERSION}${paymentTest ? PAYMENT_TEST_TERMS_VERSION_SUFFIX : ''}`;
+      approvedTermsText = paymentTest ? withPaymentTestTerms(INSTALLMENT_TERMS_TEXT) : INSTALLMENT_TERMS_TEXT;
       approvedCancellationPolicyVersion = CANCELLATION_POLICY_VERSION;
       approvedCancellationPolicyText = CANCELLATION_POLICY_TEXT;
     }
@@ -89,8 +115,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unknown pilgrimage package.' }, { status: 400 });
     }
 
-    let publishedAgreement = {
-      id: 'default-nepal-2027',
+    let publishedAgreement: { id: string | null; version: string; content: string } = {
+      id: null,
       version: '1.0',
       content: INITIAL_RETREAT_TERMS,
     };
@@ -107,6 +133,13 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       console.warn('[create-booking] Could not load retreat_terms from DB:', err);
     }
+    if (paymentTest) {
+      publishedAgreement = {
+        ...publishedAgreement,
+        version: `${publishedAgreement.version}${PAYMENT_TEST_TERMS_VERSION_SUFFIX}`,
+        content: withPaymentTestTerms(publishedAgreement.content),
+      };
+    }
 
     if (
       agreementAccepted !== true ||
@@ -120,12 +153,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const bookingReference = generateBookingReference();
+    const bookingReference = generateBookingReference(paymentTest);
     const bookingId = crypto.randomUUID();
     const planId = crypto.randomUUID();
 
     const requestedAddons = Array.isArray(body.addOns) ? body.addOns : [];
     if (requestedAddons.length > 5) return NextResponse.json({ error: 'Too many add-ons selected.' }, { status: 400 });
+    if (paymentTest && requestedAddons.length > 0) {
+      return NextResponse.json({ error: 'Add-ons are disabled for the €10 payment test.' }, { status: 400 });
+    }
     const addonRows: Array<{
       addon_slug: string;
       quantity: number;
@@ -170,7 +206,6 @@ export async function POST(req: NextRequest) {
         console.warn('[create-booking] Addon catalog lookup warning:', e);
       }
     }
-    const retreatPrices = getRetreatPrices();
     const packagePriceCents = retreatPrices.fullPaymentCents + addonTotalCents;
     const departureDate = DEFAULT_DEPARTURE_DATE;
     const plans = calculateAllPaymentPlans({
@@ -231,25 +266,14 @@ export async function POST(req: NextRequest) {
       legal_eligibility_status: planType === 'full' ? 'not_applicable' : 'customer_terms_accepted',
     };
 
-    // Save to Supabase (with fallback if RPC or tables are partially configured)
-    try {
-      const { error: saveError } = await supabaseServer.rpc('create_booking_payment_plan', {
-        p_booking: bookingData,
-        p_plan: planData,
-        p_installments: installmentInserts,
-      });
-      if (saveError) {
-        console.warn('[create-booking] RPC save failed, falling back to direct inserts:', saveError);
-        try {
-          await supabaseServer.from('bookings').insert(bookingData);
-          await supabaseServer.from('payment_plans').insert(planData);
-          await supabaseServer.from('installments').insert(installmentInserts);
-        } catch (directInsertErr) {
-          console.warn('[create-booking] Direct insert warning:', directInsertErr);
-        }
-      }
-    } catch (saveErr) {
-      console.warn('[create-booking] Booking insert warning:', saveErr);
+    const { error: saveError } = await supabaseServer.rpc('create_booking_payment_plan', {
+      p_booking: bookingData,
+      p_plan: planData,
+      p_installments: installmentInserts,
+    });
+    if (saveError) {
+      console.error('[create-booking] Atomic booking persistence failed:', saveError);
+      return NextResponse.json({ error: 'We could not safely save the booking. Please try again.' }, { status: 503 });
     }
 
     // Also persist to existing Retreat_enquiries table so inquiry is never lost
@@ -306,14 +330,15 @@ export async function POST(req: NextRequest) {
         documentHash,
       });
 
-      await supabaseServer.storage
+      const { error: uploadError } = await supabaseServer.storage
         .from('signed-agreements')
         .upload(pdfStoragePath, new Uint8Array(agreementPdf), {
           contentType: 'application/pdf',
           upsert: false,
         });
+      if (uploadError) throw uploadError;
 
-      await supabaseServer.from('signed_agreements').insert({
+      const { error: signatureError } = await supabaseServer.from('signed_agreements').insert({
         booking_id: bookingId,
         terms_id: publishedAgreement.id,
         terms_version: publishedAgreement.version,
@@ -326,8 +351,9 @@ export async function POST(req: NextRequest) {
         pdf_storage_path: pdfStoragePath,
         audit_metadata: { bookingReference, signatureFlow: 'booking-wizard' },
       });
+      if (signatureError) throw signatureError;
 
-      await supabaseServer.from('payment_audit_logs').insert({
+      const { error: agreementAuditError } = await supabaseServer.from('payment_audit_logs').insert({
         booking_id: bookingId,
         action: 'agreement_signed',
         performed_by: 'booking_owner_checkout',
@@ -338,8 +364,10 @@ export async function POST(req: NextRequest) {
           document_hash: documentHash,
         },
       });
+      if (agreementAuditError) console.warn('[create-booking] Agreement audit log warning:', agreementAuditError);
     } catch (agreementSaveErr) {
-      console.warn('[create-booking] Agreement storage warning (non-fatal):', agreementSaveErr);
+      console.error('[create-booking] Signed agreement persistence failed:', agreementSaveErr);
+      return NextResponse.json({ error: 'The signed agreement could not be safely saved. No payment was started.' }, { status: 503 });
     }
 
     // Dispatch confirmation emails asynchronously (non-blocking)
@@ -355,6 +383,7 @@ export async function POST(req: NextRequest) {
         amountFormatted: selectedPlan.formattedInitial,
         remainingBalanceFormatted: selectedPlan.formattedRemaining,
         paymentMethod: 'Pending (Deposit Due)',
+        paymentTest,
       });
 
       if (selectedPlan.planType !== 'full') {
@@ -370,6 +399,7 @@ export async function POST(req: NextRequest) {
           remainingBalanceFormatted: selectedPlan.formattedRemaining,
           installmentNumber: 1,
           dueDateFormatted: selectedPlan.installments[1]?.dueDate || '28 February 2027',
+          paymentTest,
         });
       }
     } catch (emailErr) {

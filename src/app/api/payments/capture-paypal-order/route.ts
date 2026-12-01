@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { getPayPalAccessToken, getPayPalApiBaseUrl } from '@/lib/payments/paypal-server';
 import { sendTransactionalEmail, EmailType } from '@/lib/email/email-service';
+import { getEffectiveRetreatPrices, isAuthorizedPaymentTestEmail, isRetreatPaymentTestMode, PAYMENT_TEST_PRICE_CENTS } from '@/lib/payments/server-pricing';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,32 @@ export async function POST(req: NextRequest) {
     }
     if (!['pending', 'pending_verification'].includes(payment.payment_status)) {
       return NextResponse.json({ error: 'Payment is not awaiting capture.' }, { status: 409 });
+    }
+
+    const { data: booking, error: bookingError } = await supabaseServer
+      .from('bookings')
+      .select('id, booking_reference, customer_email, total_price_cents')
+      .eq('id', payment.booking_id)
+      .maybeSingle();
+    if (bookingError || !booking) {
+      console.error('[capture-paypal-order] Booking lookup failed:', bookingError);
+      return NextResponse.json({ error: 'Unable to validate the booking for capture.' }, { status: 503 });
+    }
+    const markedAsPaymentTest = booking.booking_reference.startsWith('TEST-');
+    if (markedAsPaymentTest !== isRetreatPaymentTestMode() ||
+        (markedAsPaymentTest && !isAuthorizedPaymentTestEmail(booking.customer_email))) {
+      return NextResponse.json({ error: 'This payment is not eligible for capture in the current mode.' }, { status: 409 });
+    }
+    if (markedAsPaymentTest) {
+      try {
+        getEffectiveRetreatPrices();
+      } catch (error) {
+        console.error('[capture-paypal-order] Payment test configuration error:', error);
+        return NextResponse.json({ error: 'Payment test configuration is unavailable.' }, { status: 503 });
+      }
+      if (Number(booking.total_price_cents) !== PAYMENT_TEST_PRICE_CENTS) {
+        return NextResponse.json({ error: 'The test booking total is not EUR 10.00.' }, { status: 409 });
+      }
     }
 
     const token = await getPayPalAccessToken();
@@ -68,7 +95,7 @@ export async function POST(req: NextRequest) {
 
     // Trigger transactional confirmation email (non-blocking)
     try {
-      const { data: booking } = await supabaseServer
+      const { data: bookingForEmail } = await supabaseServer
         .from('bookings')
         .select('id, booking_reference, customer_name, customer_email, departure_date')
         .eq('id', payment.booking_id)
@@ -88,7 +115,7 @@ export async function POST(req: NextRequest) {
             .maybeSingle()
         : { data: null };
 
-      if (booking) {
+      if (bookingForEmail) {
         const remainingCents = Number(plan?.remaining_balance_cents ?? 0);
         const installmentNum = installment?.installment_number ?? 1;
         const formattedPaid = `€${(paidCents / 100).toLocaleString('en-US', { minimumFractionDigits: 0 })}`;
@@ -102,17 +129,18 @@ export async function POST(req: NextRequest) {
         }
 
         await sendTransactionalEmail({
-          to: booking.customer_email,
-          customerName: booking.customer_name,
-          bookingReference: booking.booking_reference,
+          to: bookingForEmail.customer_email,
+          customerName: bookingForEmail.customer_name,
+          bookingReference: bookingForEmail.booking_reference,
           type: emailType,
           retreatTitle: 'Heart of the Himalayas – Nepal Retreat',
-          departureDate: booking.departure_date,
+          departureDate: bookingForEmail.departure_date,
           amountFormatted: formattedPaid,
           remainingBalanceFormatted: formattedRemaining,
           installmentNumber: installmentNum,
           paymentMethod: 'PayPal',
           transactionReference: capture.id,
+          paymentTest: markedAsPaymentTest,
         });
       }
     } catch (emailErr) {
