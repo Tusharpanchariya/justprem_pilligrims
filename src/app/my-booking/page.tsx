@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Check, Clock, AlertTriangle, ChevronDown, ChevronUp, ArrowRight, Loader2, X } from 'lucide-react';
+import { withBasePath } from '@/lib/public-assets';
 
 interface Installment {
   id: string;
@@ -103,7 +104,7 @@ export default function MyBookingPage() {
     setError('');
     setBooking(null);
     try {
-      const res = await fetch(`/api/payments/booking-status?ref=${encodeURIComponent(ref.trim().toUpperCase())}&email=${encodeURIComponent(email.trim().toLowerCase())}`);
+      const res = await fetch(withBasePath(`/api/payments/booking-status?ref=${encodeURIComponent(ref.trim().toUpperCase())}&email=${encodeURIComponent(email.trim().toLowerCase())}`));
       const data = await res.json();
       if (!res.ok || !data.success) {
         setError(data.error || 'Booking not found. Please check your reference and email.');
@@ -127,7 +128,7 @@ export default function MyBookingPage() {
     }
     setCancelStatus('submitting');
     try {
-      const res = await fetch('/api/payments/request-cancellation', {
+      const res = await fetch(withBasePath('/api/payments/request-cancellation'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -243,7 +244,7 @@ export default function MyBookingPage() {
                 {booking.agreementReference ? (
                   <>
                     <span className="border border-emerald-500/30 bg-emerald-900/10 px-3 py-2 text-[11px] text-emerald-400">Document Signed Successfully · v{booking.agreementVersion}</span>
-                    <a href={`/api/agreements?download=1&ref=${encodeURIComponent(booking.bookingReference)}&email=${encodeURIComponent(booking.customerEmail)}`} className="border border-[#E6DCC8]/30 px-3 py-2 text-[11px] text-[#E6DCC8] hover:border-[#E6DCC8]/60">Download Signed Agreement (PDF)</a>
+                    <a href={withBasePath(`/api/agreements?download=1&ref=${encodeURIComponent(booking.bookingReference)}&email=${encodeURIComponent(booking.customerEmail)}`)} className="border border-[#E6DCC8]/30 px-3 py-2 text-[11px] text-[#E6DCC8] hover:border-[#E6DCC8]/60">Download Signed Agreement (PDF)</a>
                   </>
                 ) : <span className="border border-amber-500/30 px-3 py-2 text-[11px] text-amber-400">Agreement not signed</span>}
               </div>

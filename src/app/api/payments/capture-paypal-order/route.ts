@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { getPayPalAccessToken, getPayPalApiBaseUrl } from '@/lib/payments/paypal-server';
-import { sendTransactionalEmail, EmailType } from '@/lib/email/email-service';
+import { sendPaymentConfirmationEmail } from '@/lib/email/payment-confirmations';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +30,13 @@ export async function POST(req: NextRequest) {
         console.error('[paypal-payment]', JSON.stringify({ traceId, stage: 'completed_payment_booking_status_mismatch', bookingId: payment.booking_id }));
         return NextResponse.json({ error: 'The payment is recorded but the booking confirmation needs reconciliation. Do not pay again.' }, { status: 503 });
       }
+      const emailResult = await sendPaymentConfirmationEmail({
+        bookingId: payment.booking_id,
+        installmentId: payment.installment_id,
+        amountCents: Number(payment.amount_cents),
+        transactionReference: payment.provider_transaction_id,
+        paymentMethod: 'PayPal',
+      });
       return NextResponse.json({
         success: true,
         status: 'completed',
@@ -37,6 +44,7 @@ export async function POST(req: NextRequest) {
         amountCents: Number(payment.amount_cents),
         bookingReference: completedBooking?.booking_reference || null,
         bookingStatus: completedBooking?.booking_status || null,
+        emailSent: emailResult.success,
       });
     }
     if (!['pending', 'pending_verification'].includes(payment.payment_status)) {
@@ -143,58 +151,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'PayPal received the payment, but the saved booking could not yet be verified. Do not pay again; retry payment verification.' }, { status: 503 });
     }
 
-    // Trigger transactional confirmation email (non-blocking)
-    try {
-      const { data: bookingForEmail } = await supabaseServer
-        .from('bookings')
-        .select('id, booking_reference, customer_name, customer_email, departure_date')
-        .eq('id', payment.booking_id)
-        .maybeSingle();
-
-      const { data: plan } = await supabaseServer
-        .from('payment_plans')
-        .select('id, plan_type, total_amount_cents, outstanding_amount_cents')
-        .eq('booking_id', payment.booking_id)
-        .maybeSingle();
-
-      const { data: installment } = payment.installment_id
-        ? await supabaseServer
-            .from('installments')
-            .select('installment_number')
-            .eq('id', payment.installment_id)
-            .maybeSingle()
-        : { data: null };
-
-      if (bookingForEmail) {
-        const remainingCents = Number(plan?.outstanding_amount_cents ?? 0);
-        const installmentNum = installment?.installment_number ?? 1;
-        const formattedPaid = `€${(paidCents / 100).toLocaleString('en-US', { minimumFractionDigits: 0 })}`;
-        const formattedRemaining = remainingCents > 0 ? `€${(remainingCents / 100).toLocaleString('en-US', { minimumFractionDigits: 0 })}` : '€0';
-
-        let emailType: EmailType = 'subsequent_payment_confirmation';
-        if (remainingCents <= 0) {
-          emailType = 'final_payment_confirmation';
-        } else if (installmentNum === 1 || plan?.plan_type === 'full') {
-          emailType = 'initial_payment_confirmation';
-        }
-
-        await sendTransactionalEmail({
-          to: bookingForEmail.customer_email,
-          customerName: bookingForEmail.customer_name,
-          bookingReference: bookingForEmail.booking_reference,
-          type: emailType,
-          retreatTitle: 'Heart of the Himalayas – Nepal Retreat',
-          departureDate: bookingForEmail.departure_date,
-          amountFormatted: formattedPaid,
-          remainingBalanceFormatted: formattedRemaining,
-          installmentNumber: installmentNum,
-          paymentMethod: 'PayPal',
-          transactionReference: capture.id,
-        });
-      }
-    } catch (emailErr) {
-      console.warn('[capture-paypal-order] Email notification warning (non-fatal):', emailErr);
-    }
+    // Confirmation delivery is retriable/idempotent and never rolls back a paid capture.
+    const emailResult = await sendPaymentConfirmationEmail({
+      bookingId: payment.booking_id,
+      installmentId: payment.installment_id,
+      amountCents: paidCents,
+      transactionReference: capture.id,
+      paymentMethod: 'PayPal',
+    });
+    if (!emailResult.success) console.error('[capture-paypal-order] Payment succeeded, but confirmation email failed:', emailResult.error);
 
     return NextResponse.json({
       success: true,
@@ -203,6 +168,7 @@ export async function POST(req: NextRequest) {
       amountCents: paidCents,
       bookingReference: savedBooking.data.booking_reference,
       bookingStatus: savedBooking.data.booking_status,
+      emailSent: emailResult.success,
       duplicate: reconciled === false,
     });
   } catch (error) {

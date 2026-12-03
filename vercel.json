@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/nepal-retreat/api/payments/reminders",
+      "schedule": "0 9 * * *"
+    }
+  ]
+}

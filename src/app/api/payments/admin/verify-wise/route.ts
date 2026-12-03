@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { timingSafeEqual } from 'node:crypto';
+import { sendPaymentConfirmationEmail } from '@/lib/email/payment-confirmations';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,10 +39,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Transfer could not be reconciled. Check the amount, reference, and installment status.' }, { status: 409 });
     }
 
+    const emailResult = await sendPaymentConfirmationEmail({
+      bookingId,
+      installmentId,
+      amountCents,
+      transactionReference: transferReference.trim(),
+      paymentMethod: 'Wise',
+    });
+
     return NextResponse.json({
       success: true,
       duplicate: reconciled === false,
       message: 'Wise transfer verified and installment marked as paid.',
+      emailSent: emailResult.success,
+      emailMessage: emailResult.success
+        ? 'Payment confirmation email sent.'
+        : 'Payment is verified, but the confirmation email could not be sent.',
     });
   } catch (err) {
     console.error('[admin/verify-wise] Error:', err);

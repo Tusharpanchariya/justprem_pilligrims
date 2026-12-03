@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { getPayPalAccessToken, getPayPalApiBaseUrl } from '@/lib/payments/paypal-server';
+import { sendPaymentConfirmationEmail } from '@/lib/email/payment-confirmations';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'PayPal event is missing its order or capture reference.' }, { status: 400 });
       }
       const { data: payment, error: paymentError } = await supabaseServer.from('payments')
-        .select('amount_cents, currency').eq('provider', 'paypal').eq('provider_order_id', orderId).maybeSingle();
+        .select('id, booking_id, installment_id, amount_cents, currency').eq('provider', 'paypal').eq('provider_order_id', orderId).maybeSingle();
       if (paymentError || !payment) return NextResponse.json({ error: 'Payment intent not found.' }, { status: 503 });
 
       if (event.event_type === 'PAYMENT.CAPTURE.COMPLETED') {
@@ -74,6 +75,17 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: 'Payment reconciliation failed.' }, { status: 503 });
         }
         console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'webhook_reconciliation_complete', eventId: event.id, orderId, transactionId: resource.id, duplicate: reconciled === false }));
+        const emailResult = await sendPaymentConfirmationEmail({
+          bookingId: payment.booking_id,
+          installmentId: payment.installment_id,
+          amountCents,
+          transactionReference: resource.id,
+          paymentMethod: 'PayPal',
+        });
+        if (!emailResult.success) {
+          console.error('[paypal-webhook] Payment was reconciled, but confirmation email failed:', emailResult.error);
+          return NextResponse.json({ error: 'Payment was recorded; confirmation email delivery will be retried.' }, { status: 503 });
+        }
       } else {
         const { error } = await supabaseServer.rpc('mark_payment_failed', {
           p_provider_order_id: orderId,

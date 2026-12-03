@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Download } from 'lucide-react';
+import { withBasePath } from '@/lib/public-assets';
 
 function formatCents(cents: number): string {
   if (!cents) return '€0';
@@ -67,7 +68,7 @@ export default function AdminDashboardClient({ initialBookings, initialinstallme
   const [agreementBusy, setAgreementBusy] = useState(false);
 
   useEffect(() => {
-    fetch('/api/agreements?admin=1', { headers: { 'x-admin-secret': adminKey } })
+    fetch(withBasePath('/api/agreements?admin=1'), { headers: { 'x-admin-secret': adminKey } })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Could not load agreement versions.');
@@ -80,7 +81,7 @@ export default function AdminDashboardClient({ initialBookings, initialinstallme
   const saveAgreement = async (status: 'draft' | 'published') => {
     setAgreementBusy(true); setAgreementMessage('');
     try {
-      const response = await fetch('/api/agreements', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': adminKey }, body: JSON.stringify({ action: 'manage_terms', pilgrimageSlug: 'nepal-himalaya-2027', title: agreementTitle, version: agreementVersion, content: agreementContent, status, legalReviewed: agreementLegalReviewed }) });
+      const response = await fetch(withBasePath('/api/agreements'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': adminKey }, body: JSON.stringify({ action: 'manage_terms', pilgrimageSlug: 'nepal-himalaya-2027', title: agreementTitle, version: agreementVersion, content: agreementContent, status, legalReviewed: agreementLegalReviewed }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not save the agreement.');
       setAgreementMessage(status === 'published' ? `Version ${agreementVersion} is published.` : `Draft ${agreementVersion} is saved.`);
@@ -108,13 +109,12 @@ export default function AdminDashboardClient({ initialBookings, initialinstallme
     }
     setWiseStatus('submitting');
     try {
-      const res = await fetch('/api/payments/admin/verify-wise', {
+      const res = await fetch(withBasePath('/api/payments/admin/verify-wise'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-admin-secret': adminKey },
         body: JSON.stringify({
           bookingId: wiseForm.bookingId,
           installmentId: wiseForm.installmentId,
-          adminKey,
           transferReference: wiseForm.transferRef,
           amountCents: wiseForm.amountCents ? parseInt(wiseForm.amountCents, 10) * 100 : 0,
           notes: wiseForm.notes,
@@ -123,7 +123,9 @@ export default function AdminDashboardClient({ initialBookings, initialinstallme
       const data = await res.json();
       if (data.success) {
         setWiseStatus('done');
-        setWiseMsg('Payment verified successfully. Booking confirmed.');
+        setWiseMsg(data.emailSent
+          ? 'Payment verified. Booking confirmed and the customer receipt email was sent.'
+          : 'Payment verified and booking confirmed, but the customer email could not be sent. Check Resend configuration and retry the email.');
       } else {
         setWiseStatus('error');
         setWiseMsg(data.error || 'Verification failed.');

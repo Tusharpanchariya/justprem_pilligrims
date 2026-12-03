@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase-server';
 
 export type EmailType =
   | 'registration_confirmation'
+  | 'wise_payment_instructions'
   | 'initial_payment_confirmation'
   | 'installment_plan_confirmation'
   | 'upcoming_installment_reminder'
@@ -29,6 +30,12 @@ export interface EmailPayload {
   reason?: string;
   agreementReference?: string;
   customMessage?: string;
+  wiseInstructions?: {
+    accountName: string;
+    iban: string;
+    bic: string;
+    reference: string;
+  };
 }
 
 export interface EmailSendResult {
@@ -40,7 +47,15 @@ export interface EmailSendResult {
 
 const BRAND_NAME = 'JustPrem Pilgrimages & Retreats';
 const SUPPORT_EMAIL = 'connect@justprem.com';
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://justprem.com';
+const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || 'https://justprem.com').replace(/\/$/, '');
+const SITE_BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH || '/nepal-retreat').replace(/\/$/, '');
+const BASE_URL = SITE_ORIGIN.endsWith(SITE_BASE_PATH) ? SITE_ORIGIN : `${SITE_ORIGIN}${SITE_BASE_PATH}`;
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char] || char);
+}
 
 /**
  * Builds the luxury HTML email template matching JustPrem's visual design.
@@ -82,6 +97,24 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
       ];
       break;
 
+    case 'wise_payment_instructions':
+      subject = `Wise transfer instructions: ${bookingReference}`;
+      headline = 'Complete Your Booking Payment';
+      intro = `Dear ${customerName}, your booking is saved. Please transfer ${amountFormatted} using the exact reference below. We will email you again after our team verifies the transfer.`;
+      detailsRows = [
+        ['Booking Reference', bookingReference],
+        ['Amount to Transfer', amountFormatted],
+        ['Account Name', payload.wiseInstructions?.accountName || 'VITTHAL PREM TRAVELS LLP'],
+        ['IBAN', payload.wiseInstructions?.iban || ''],
+        ['BIC / SWIFT', payload.wiseInstructions?.bic || ''],
+        ['Payment Reference', payload.wiseInstructions?.reference || bookingReference],
+        ['Payment Method', 'Wise bank transfer'],
+        ...(remainingBalanceFormatted ? [['Remaining Retreat Balance', remainingBalanceFormatted]] as Array<[string, string]> : []),
+        ...(dueDateFormatted ? [['Next Installment Due', dueDateFormatted]] as Array<[string, string]> : []),
+      ];
+      closingNote = 'Your place is reserved once the required first payment has been verified.';
+      break;
+
     case 'initial_payment_confirmation':
       subject = `Deposit Received: ${retreatTitle} (${bookingReference})`;
       headline = 'Your Reservation is Confirmed';
@@ -119,6 +152,12 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
         ['Amount Due', amountFormatted],
         ['Due Date', dueDateFormatted],
         ['Outstanding Balance', remainingBalanceFormatted],
+        ...(payload.paymentMethod === 'Wise bank transfer' && payload.wiseInstructions ? [
+          ['Transfer Reference', payload.wiseInstructions.reference],
+          ['Account Name', payload.wiseInstructions.accountName],
+          ['IBAN', payload.wiseInstructions.iban],
+          ['BIC / SWIFT', payload.wiseInstructions.bic],
+        ] as Array<[string, string]> : []),
       ];
       break;
 
@@ -204,10 +243,10 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
       ([label, val]) => `
       <tr>
         <td style="padding: 10px 14px; border-bottom: 1px solid rgba(230,220,200,0.12); font-size: 13px; color: #a8a69d; text-transform: uppercase; letter-spacing: 0.05em; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-          ${label}
+          ${escapeHtml(label)}
         </td>
         <td style="padding: 10px 14px; border-bottom: 1px solid rgba(230,220,200,0.12); font-size: 14px; color: #F1EEE7; font-weight: 500; text-align: right; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-          ${val}
+          ${escapeHtml(val)}
         </td>
       </tr>`
     )
@@ -218,7 +257,7 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${subject}</title>
+  <title>${escapeHtml(subject)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #0b0b0d; color: #F1EEE7; font-family: Georgia, 'Times New Roman', serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #0b0b0d; padding: 36px 16px;">
@@ -229,10 +268,10 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
           <tr>
             <td style="padding: 36px 36px 20px 36px; text-align: center; border-bottom: 1px solid rgba(230,220,200,0.12);">
               <p style="margin: 0 0 6px 0; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3em; color: #DFC498; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                ${BRAND_NAME}
+                ${escapeHtml(BRAND_NAME)}
               </p>
               <h1 style="margin: 0; font-size: 26px; font-weight: 300; color: #F1EEE7; letter-spacing: -0.01em;">
-                ${headline}
+                ${escapeHtml(headline)}
               </h1>
             </td>
           </tr>
@@ -241,7 +280,7 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
           <tr>
             <td style="padding: 32px 36px;">
               <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.65; color: #cfccc2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                ${intro}
+                ${escapeHtml(intro)}
               </p>
 
               <!-- Transaction Summary Table -->
@@ -251,13 +290,13 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
 
               <!-- CTA Button -->
               <div style="text-align: center; margin: 32px 0 24px 0;">
-                <a href="${myBookingUrl}" style="display: inline-block; background-color: transparent; border: 1px solid #DFC498; color: #F1EEE7; padding: 13px 28px; text-decoration: none; font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-weight: 500;">
+                <a href="${escapeHtml(myBookingUrl)}" style="display: inline-block; background-color: transparent; border: 1px solid #DFC498; color: #F1EEE7; padding: 13px 28px; text-decoration: none; font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-weight: 500;">
                   Manage Your Booking &rarr;
                 </a>
               </div>
 
               <p style="margin: 28px 0 0 0; font-size: 13px; line-height: 1.6; color: #8e8c84; font-style: italic; text-align: center;">
-                &ldquo;${closingNote}&rdquo;
+                &ldquo;${escapeHtml(closingNote)}&rdquo;
               </p>
             </td>
           </tr>
@@ -266,10 +305,10 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
           <tr>
             <td style="padding: 24px 36px; background-color: #0d0d0f; border-top: 1px solid rgba(230,220,200,0.1); text-align: center; font-size: 11px; color: #6e6d66; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
               <p style="margin: 0 0 6px 0;">
-                Questions regarding your journey? Contact us at <a href="mailto:${SUPPORT_EMAIL}" style="color: #DFC498; text-decoration: none;">${SUPPORT_EMAIL}</a>
+                Questions regarding your journey? Contact us at <a href="mailto:${SUPPORT_EMAIL}" style="color: #DFC498; text-decoration: none;">${escapeHtml(SUPPORT_EMAIL)}</a>
               </p>
               <p style="margin: 0;">
-                &copy; ${new Date().getFullYear()} ${BRAND_NAME}. All rights reserved.
+              &copy; ${new Date().getFullYear()} ${escapeHtml(BRAND_NAME)}. All rights reserved.
               </p>
             </td>
           </tr>
@@ -305,16 +344,18 @@ Questions? Email: ${SUPPORT_EMAIL}
  */
 export async function sendTransactionalEmail(payload: EmailPayload): Promise<EmailSendResult> {
   const { to, bookingReference, type, installmentNumber = 0 } = payload;
-  const idempotencyKey = `email_${bookingReference}_${type}_${installmentNumber}_${new Date().toISOString().slice(0, 10)}`;
+  const idempotencyKey = `booking/${bookingReference}/${type}/${installmentNumber}`;
 
   try {
     // 1. Duplicate check via payment_audit_logs to prevent duplicate sends
-    const { data: existingLog } = await supabaseServer
+    const { data: existingLog, error: lookupError } = await supabaseServer
       .from('payment_audit_logs')
       .select('id')
       .eq('action', 'email_dispatched')
       .contains('metadata', { idempotencyKey })
       .maybeSingle();
+
+    if (lookupError) throw new Error(`Could not check email delivery history (${lookupError.code}).`);
 
     if (existingLog) {
       console.log(`[email-service] Skipping duplicate email: ${idempotencyKey}`);
@@ -324,38 +365,30 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<Ema
     const { subject, html, text } = buildEmailHtml(payload);
     let messageId: string | undefined;
 
-    // 2. Dispatch via Resend if RESEND_API_KEY is configured
     const resendKey = process.env.RESEND_API_KEY;
-    if (resendKey) {
-      const fromEmail = process.env.RESEND_FROM_EMAIL || 'JustPrem <bookings@justprem.com>';
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [to],
-          subject,
-          html,
-          text,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        messageId = data.id;
-      } else {
-        const errText = await res.text();
-        console.warn('[email-service] Resend API error response:', res.status, errText);
-      }
-    } else {
-      console.log(`[email-service] Notification prepared for ${to} (${type}): "${subject}"`);
-      messageId = `sim_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    if (!resendKey) throw new Error('Email is not configured: add RESEND_API_KEY in the server environment.');
+
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'JustPrem <bookings@justprem.com>';
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ from: fromEmail, to: [to], subject, html, text }),
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Email provider rejected the message (${res.status}): ${errText.slice(0, 500)}`);
     }
+    const data = await res.json();
+    if (typeof data.id !== 'string' || !data.id) throw new Error('Email provider did not return a delivery ID.');
+    messageId = data.id;
 
     // 3. Record email dispatch in audit trail
-    await supabaseServer.from('payment_audit_logs').insert({
+    const { error: auditError } = await supabaseServer.from('payment_audit_logs').insert({
       action: 'email_dispatched',
       performed_by: 'system_email_service',
       new_status: 'sent',
@@ -369,6 +402,7 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<Ema
         dispatchedAt: new Date().toISOString(),
       },
     });
+    if (auditError) console.error('[email-service] Email sent but audit row could not be recorded:', auditError.code);
 
     return { success: true, messageId };
   } catch (err) {

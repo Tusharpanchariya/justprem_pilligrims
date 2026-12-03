@@ -11,5 +11,7 @@ export function withBasePath(src: string): string {
 /** Use an optimized local WebP variant when a matching source asset exists. */
 export function webpAssetPath(src: string): string {
   if (/^https?:\/\//i.test(src)) return src;
-  return withBasePath(src.replace(/\.(jpe?g|png|avif)$/i, '.webp'));
+  // srcSet uses whitespace to separate candidates, so spaces in public asset
+  // names (for example "Nepal 5.webp") must be URL encoded.
+  return encodeURI(withBasePath(src.replace(/\.(jpe?g|png|avif)$/i, '.webp')));
 }

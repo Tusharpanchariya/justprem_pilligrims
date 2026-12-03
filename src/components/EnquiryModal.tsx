@@ -13,6 +13,16 @@ import { INITIAL_RETREAT_TERMS } from '@/lib/payments/initial-terms';
 import AgreementReader from '@/components/payments/AgreementReader';
 
 type PaymentMethod = 'paypal' | 'wise';
+type WiseInstructions = {
+  accountName: string;
+  iban: string;
+  bic: string;
+  amount: string;
+  reference: string;
+  note: string;
+  installmentNumber: number;
+  dueDate: string;
+};
 
 interface EnquiryModalProps {
   open: boolean;
@@ -51,6 +61,9 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
   const [paymentConfirming, setPaymentConfirming] = useState(false);
   const [paypalOrderId, setPaypalOrderId] = useState('');
   const [paypalTransactionId, setPaypalTransactionId] = useState('');
+  const [paypalEmailSent, setPaypalEmailSent] = useState(false);
+  const [wiseInstructions, setWiseInstructions] = useState<WiseInstructions | null>(null);
+  const [wiseEmailSent, setWiseEmailSent] = useState(false);
   const retreatPricing = useRetreatPricing();
 
   useEffect(() => {
@@ -125,6 +138,9 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
     setPaymentConfirming(false);
     setPaypalOrderId('');
     setPaypalTransactionId('');
+    setPaypalEmailSent(false);
+    setWiseInstructions(null);
+    setWiseEmailSent(false);
   };
 
   const selectedPlan = calculateAllPaymentPlans({
@@ -152,6 +168,7 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
         return;
       }
       setPaypalTransactionId(result.transactionId || '');
+      setPaypalEmailSent(result.emailSent === true);
       setStatus('success');
     } catch {
       setStatus('payment-confirmation-pending');
@@ -207,7 +224,31 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
     }
 
     if (step === 4) {
-      setStatus(paymentMethod === 'paypal' ? 'paypal-checkout' : 'success');
+      if (paymentMethod === 'paypal') {
+        setStatus('paypal-checkout');
+        return;
+      }
+
+      setStatus('submitting');
+      setErrorMsg('');
+      try {
+        const response = await fetch('/nepal-retreat/api/payments/wise-instructions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bookingReference, email: email.trim(), installmentNumber: 1 }),
+          cache: 'no-store',
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success || !data.instructions) {
+          throw new Error(data.error || 'Could not prepare Wise payment instructions.');
+        }
+        setWiseInstructions(data.instructions);
+        setWiseEmailSent(data.emailSent === true);
+        setStatus('success');
+      } catch (error) {
+        setStatus('error');
+        setErrorMsg(error instanceof Error ? error.message : 'Could not prepare Wise payment instructions.');
+      }
       return;
     }
 
@@ -374,8 +415,14 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
                   Enquiry Received
                 </h3>
                 <p className="mb-8 font-sans text-[14px] font-light leading-[1.6] text-[#EBE7DE]/70">
-                  Thank you, {name.split(' ')[0] || 'traveler'}. Your booking {bookingReference} is saved. The bank transfer will remain pending until our team verifies it.
+                  Thank you, {name.split(' ')[0] || 'traveler'}. Booking <strong className="text-[#DFC498]">{bookingReference}</strong> is saved. Transfer the amount below; your booking is confirmed after our team verifies the payment.
                 </p>
+
+                {wiseEmailSent ? (
+                  <p className="mx-auto mb-5 max-w-md border border-emerald-400/20 bg-emerald-400/5 p-3 text-left text-[12px] text-emerald-200">Wise transfer instructions were also emailed to {email}.</p>
+                ) : (
+                  <p className="mx-auto mb-5 max-w-md border border-amber-400/20 bg-amber-400/5 p-3 text-left text-[12px] text-amber-100">We could not send the email. Please use the instructions here and contact connect@justprem.com if you need a copy.</p>
+                )}
 
                 <div className="mt-8 text-left border border-[#E6DCC8]/20 bg-[#141416] p-6 shadow-inner">
                   <h4 className="font-sans text-[10px] uppercase font-medium tracking-[0.2em] text-[#E6DCC8]/80 mb-5">Wise Transfer Details</h4>
@@ -383,26 +430,26 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
                   <div className="space-y-4 font-sans text-[13px] font-light text-[#F1EEE7]">
                     <div className="flex justify-between items-center border-b border-[#E6DCC8]/10 pb-3">
                       <span className="text-[#EBE7DE]/50">Account Name</span>
-                      <span className="font-medium text-right">vitthal prem travels llp</span>
+                      <span className="font-medium text-right">{wiseInstructions?.accountName || 'VITTHAL PREM TRAVELS LLP'}</span>
                     </div>
                     <div className="flex justify-between items-center border-b border-[#E6DCC8]/10 pb-3">
                       <span className="text-[#EBE7DE]/50">IBAN</span>
-                      <span className="font-medium text-right">BE75 9059 5938 2951</span>
+                      <span className="font-medium text-right">{wiseInstructions?.iban || 'BE75 9059 5938 2951'}</span>
                     </div>
                     <div className="flex justify-between items-center border-b border-[#E6DCC8]/10 pb-3">
                       <span className="text-[#EBE7DE]/50">Swift/BIC</span>
-                      <span className="font-medium text-right">TRWIBEB1XXX</span>
+                      <span className="font-medium text-right">{wiseInstructions?.bic || 'TRWIBEB1XXX'}</span>
                     </div>
                     <div className="flex justify-between items-center pb-1">
                       <span className="text-[#EBE7DE]/50">Amount</span>
                       <span className="font-medium text-right">
-                        {selectedPlan.formattedInitial}
+                        {wiseInstructions?.amount || selectedPlan.formattedInitial}
                       </span>
                     </div>
                   </div>
 
                   <p className="mt-5 font-sans text-[10px] text-[#EBE7DE]/40 leading-[1.6] text-center border-t border-[#E6DCC8]/10 pt-4">
-                    Important: Please transfer {selectedPlan.formattedInitial} and use "{bookingReference}-P1" as the transfer reference so we can match your payment.
+                    Important: Please transfer {wiseInstructions?.amount || selectedPlan.formattedInitial} and use "{wiseInstructions?.reference || `${bookingReference}-P1`}" as the transfer reference so we can match your payment.
                   </p>
                 </div>
               </>
@@ -420,7 +467,11 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
                   <p className="mt-3 flex justify-between gap-4"><span>Remaining balance</span><strong className="text-[#F1EEE7]">{selectedPlan.formattedRemaining}</strong></p>
                   {paypalTransactionId && <p className="mt-3 break-all border-t border-[#E6DCC8]/10 pt-3"><span className="block text-[#EBE7DE]/50">PayPal transaction ID</span><strong className="mt-1 block font-mono text-[10px] text-[#DFC498]">{paypalTransactionId}</strong></p>}
                 </div>
-                <p className="mt-5 text-[12px] text-[#EBE7DE]/55">A payment confirmation email will be sent to {email}.</p>
+                {paypalEmailSent ? (
+                  <p className="mt-5 text-[12px] text-[#EBE7DE]/55">A payment confirmation email was sent to {email}.</p>
+                ) : (
+                  <p className="mx-auto mt-5 max-w-md border border-amber-400/20 bg-amber-400/5 p-3 text-left text-[12px] text-amber-100">Your payment is saved, but the confirmation email could not be sent. Your booking reference is shown above; please contact connect@justprem.com if you need help.</p>
+                )}
               </>
             )}
 
