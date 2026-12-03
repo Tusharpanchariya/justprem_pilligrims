@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
+import { withBasePath } from '@/lib/public-assets';
 import { MapPin, Clock, Calendar } from 'lucide-react';
 import { experiences } from '@/data/experiences';
 
@@ -206,7 +207,7 @@ export default function SacredOfferingsSection({ onEnquire }: SacredOfferingsSec
                       className="h-full w-full relative"
                     >
                       <img
-                        src={journey.image}
+                        src={withBasePath(journey.image)}
                         alt={journey.imageAlt}
                         className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.035]"
                         loading="lazy"

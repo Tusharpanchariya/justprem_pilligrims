@@ -1,3 +1,5 @@
+import { webpAssetPath, withBasePath } from '@/lib/public-assets';
+
 // Masonry grid: each item gets a span class for varied sizes
 const gallery = [
   { img: '/phots_for_gallery/DSC04045.JPG', span: 'md:col-span-2', aspect: 'aspect-[16/10]' },
@@ -40,9 +42,9 @@ export default function PhotoJournal() {
               className={`reveal group relative overflow-hidden ${item.span} ${item.aspect}`}
             >
               <picture className="block h-full w-full">
-                <source srcSet={item.img.replace(/\.(jpe?g|png|avif)$/i, '.webp')} type="image/webp" />
+                <source srcSet={webpAssetPath(item.img)} type="image/webp" />
                 <img
-                  src={item.img}
+                  src={withBasePath(item.img)}
                   alt={`Himalayan journal frame ${i + 1}`}
                   className="img-zoom h-full w-full object-cover"
                   loading="lazy"
@@ -57,3 +59,4 @@ export default function PhotoJournal() {
     </section>
   );
 }
+

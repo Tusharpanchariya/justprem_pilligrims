@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { getPayPalAccessToken, getPayPalApiBaseUrl } from '@/lib/payments/paypal-server';
-import { getEffectiveRetreatPrices, isAuthorizedPaymentTestEmail, isRetreatPaymentTestMode, PAYMENT_TEST_PRICE_CENTS } from '@/lib/payments/server-pricing';
 
 export const dynamic = 'force-dynamic';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(req: NextRequest) {
+  const traceId = req.headers.get('x-vercel-id') || crypto.randomUUID();
   try {
     let body: { bookingId?: unknown; installmentId?: unknown };
     try {
@@ -32,21 +32,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unable to validate this booking.' }, { status: 503 });
     }
     if (!booking) return NextResponse.json({ error: 'Booking was not found.' }, { status: 404 });
-    const markedAsPaymentTest = booking.booking_reference.startsWith('TEST-');
-    if (markedAsPaymentTest !== isRetreatPaymentTestMode() ||
-        (markedAsPaymentTest && !isAuthorizedPaymentTestEmail(booking.customer_email))) {
-      return NextResponse.json({ error: 'This booking is not eligible for payment in the current mode.' }, { status: 409 });
-    }
-    if (markedAsPaymentTest) {
-      try {
-        getEffectiveRetreatPrices();
-      } catch (error) {
-        console.error('[create-paypal-order] Payment test configuration error:', error);
-        return NextResponse.json({ error: 'Payment test configuration is unavailable.' }, { status: 503 });
-      }
-      if (Number(booking.total_price_cents) !== PAYMENT_TEST_PRICE_CENTS) {
-        return NextResponse.json({ error: 'The test booking total is not EUR 10.00.' }, { status: 409 });
-      }
+    if (booking.booking_reference.startsWith('TEST-')) {
+      return NextResponse.json({ error: 'This retired test booking cannot create a PayPal payment.' }, { status: 409 });
     }
     if (['cancelled', 'cancellation_requested'].includes(booking.booking_status)) {
       return NextResponse.json({ error: 'This booking is not eligible for payment.' }, { status: 409 });
@@ -96,6 +83,7 @@ export async function POST(req: NextRequest) {
     }
 
     const amountCents = Number(installment.amount_cents);
+    console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'order_create_validated', bookingId: booking.id, installmentId: installment.id, amountCents, currency: plan.currency }));
     const { data: pendingPayments, error: pendingError } = await supabaseServer
       .from('payments')
       .select('id, amount_cents, currency, provider_invoice_id, provider_order_id')
@@ -162,6 +150,7 @@ export async function POST(req: NextRequest) {
 
     const invoiceId = payment.provider_invoice_id || `${booking.booking_reference}-P${installment.installment_number}-${payment.id.slice(0, 8)}`;
     const token = await getPayPalAccessToken();
+    console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'paypal_order_create_started', paymentId: payment.id, bookingId: booking.id, installmentId: installment.id, amountCents }));
     const orderResponse = await fetch(`${getPayPalApiBaseUrl()}/v2/checkout/orders`, {
       method: 'POST',
       headers: {
@@ -194,16 +183,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'PayPal could not create the payment request.' }, { status: 502 });
     }
 
-    const { error: updateError } = await supabaseServer
+    console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'paypal_order_created', paymentId: payment.id, orderId: order.id, amountCents }));
+    const { data: linkedPayment, error: updateError } = await supabaseServer
       .from('payments')
       .update({ provider_order_id: order.id })
-      .eq('id', payment.id);
-    if (updateError) {
-      console.error('[create-paypal-order] Could not save the PayPal order reference:', updateError);
+      .eq('id', payment.id)
+      .select('id')
+      .maybeSingle();
+    if (updateError || !linkedPayment) {
+      console.error('[paypal-payment]', JSON.stringify({ traceId, stage: 'payment_order_link_failed', paymentId: payment.id, orderId: order.id, errorCode: updateError?.code || 'NO_ROW_UPDATED' }));
       return NextResponse.json({ error: 'PayPal created an order, but it could not be linked to the booking. Please retry.' }, { status: 503 });
     }
 
-    return NextResponse.json({ orderId: order.id });
+    console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'payment_order_linked', paymentId: payment.id, bookingId: booking.id, installmentId: installment.id, orderId: order.id }));
+        return NextResponse.json({ orderId: order.id });
   } catch (error) {
     console.error('[create-paypal-order] Error:', error);
     return NextResponse.json({ error: 'Unable to start PayPal checkout.' }, { status: 500 });

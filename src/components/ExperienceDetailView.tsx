@@ -23,6 +23,7 @@ import {
   Waves,
 } from 'lucide-react';
 import { Experience } from '@/data/experiences';
+import { withBasePath } from '@/lib/public-assets';
 
 interface ExperienceDetailViewProps {
   experience: Experience;
@@ -56,7 +57,7 @@ export default function ExperienceDetailView({
       <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-24 pb-16">
         <div className="absolute inset-0 z-0">
           <img
-            src={experience.heroImage}
+            src={withBasePath(experience.heroImage)}
             alt={experience.title}
             className="h-full w-full object-cover scale-105 animate-slow-zoom"
             fetchPriority="high"
@@ -291,7 +292,7 @@ export default function ExperienceDetailView({
                   className="flex flex-col sm:flex-row gap-6 items-center border border-antique-gold/15 bg-near-black/70 p-6"
                 >
                   <img
-                    src={g.image}
+                    src={withBasePath(g.image)}
                     alt={g.name}
                     className="h-32 w-32 object-cover border border-antique-gold/30 shrink-0"
                     loading="lazy"
@@ -325,7 +326,7 @@ export default function ExperienceDetailView({
             {experience.gallery.map((img, i) => (
               <div key={i} className="group relative aspect-[4/3] overflow-hidden border border-antique-gold/15">
                 <img
-                  src={img.url}
+                  src={withBasePath(img.url)}
                   alt={img.caption}
                   className="h-full w-full object-cover img-zoom"
                   loading="lazy"

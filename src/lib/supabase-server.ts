@@ -1,8 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-// Fallback dummy token prevents "Error: supabaseKey is required" during static build analysis
-const FALLBACK_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.build-placeholder';
-
 function getSupabaseUrl(): string {
   return (
     process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -11,15 +8,12 @@ function getSupabaseUrl(): string {
   );
 }
 
-function getSupabaseKey(): string {
-  return (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_KEY ||
-    FALLBACK_KEY
-  );
+function getSupabaseServiceRoleKey(): string {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) {
+    throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for secure server-side booking and payment operations.');
+  }
+  return key;
 }
 
 let cachedClient: SupabaseClient | null = null;
@@ -28,7 +22,9 @@ let lastKey = '';
 
 export function getSupabaseServerClient(): SupabaseClient {
   const url = getSupabaseUrl();
-  const key = getSupabaseKey();
+  // Payment APIs must never silently fall back to a public/anon key: the payment
+  // tables intentionally deny those roles, and writes must use the server secret.
+  const key = getSupabaseServiceRoleKey();
 
   if (!cachedClient || url !== lastUrl || key !== lastKey) {
     lastUrl = url;

@@ -1,4 +1,5 @@
 import { images } from '@/data/images';
+import { webpAssetPath, withBasePath } from '@/lib/public-assets';
 
 const dayParts = [
   {
@@ -60,9 +61,9 @@ export default function DayInHimalayas() {
                   <div className="group mt-8">
                     <div className="relative mb-6 aspect-[3/4] overflow-hidden">
                       <picture className="block h-full w-full">
-                        <source srcSet={part.img.replace(/\.(jpe?g|png|avif)$/i, '.webp')} type="image/webp" />
+                        <source srcSet={webpAssetPath(part.img)} type="image/webp" />
                         <img
-                          src={part.img}
+                          src={withBasePath(part.img)}
                           alt={part.time}
                           className="img-zoom h-full w-full object-cover"
                           loading="lazy"
@@ -102,9 +103,9 @@ export default function DayInHimalayas() {
                 <div className="flex-1 pt-1">
                   <div className="group relative mb-4 h-[180px] overflow-hidden">
                     <picture className="block h-full w-full">
-                      <source srcSet={part.img.replace(/\.(jpe?g|png|avif)$/i, '.webp')} type="image/webp" />
+                      <source srcSet={webpAssetPath(part.img)} type="image/webp" />
                       <img
-                        src={part.img}
+                        src={withBasePath(part.img)}
                         alt={part.time}
                         className="img-zoom h-full w-full object-cover"
                         loading="lazy"

@@ -2,6 +2,121 @@ BEGIN;
 
 -- Restore the database protections used by the booking and PayPal APIs after
 -- the earlier rollback migration removed these functions and indexes.
+-- Recreate missing payment-flow tables only when absent. Existing rows are never replaced.
+CREATE TABLE IF NOT EXISTS public.bookings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_reference TEXT NOT NULL UNIQUE,
+  enquiry_id UUID,
+  customer_name TEXT NOT NULL,
+  customer_email TEXT NOT NULL,
+  customer_phone TEXT NOT NULL,
+  customer_country TEXT NOT NULL,
+  country_code TEXT NOT NULL,
+  pilgrimage_slug TEXT NOT NULL DEFAULT 'nepal-sacred-himalayas',
+  pilgrimage_title TEXT NOT NULL DEFAULT 'Heart of the Himalayas',
+  departure_date DATE NOT NULL DEFAULT '2027-04-24',
+  total_price_cents BIGINT NOT NULL DEFAULT 190000,
+  currency TEXT NOT NULL DEFAULT 'EUR',
+  booking_status TEXT NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.payment_plans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_id UUID NOT NULL REFERENCES public.bookings(id) ON DELETE CASCADE,
+  customer_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  plan_type TEXT NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'EUR',
+  total_amount_cents BIGINT NOT NULL,
+  initial_payment_cents BIGINT NOT NULL,
+  outstanding_amount_cents BIGINT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending_first_payment',
+  country_code TEXT NOT NULL,
+  terms_version TEXT NOT NULL DEFAULT '2026.1',
+  terms_accepted_at TIMESTAMPTZ,
+  terms_text TEXT,
+  cancellation_policy_version TEXT,
+  cancellation_policy_text TEXT,
+  legal_eligibility_status TEXT NOT NULL DEFAULT 'pending_review',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.installments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  payment_plan_id UUID NOT NULL REFERENCES public.payment_plans(id) ON DELETE CASCADE,
+  installment_number INTEGER NOT NULL,
+  amount_cents BIGINT NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'EUR',
+  due_date DATE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'upcoming',
+  paid_at TIMESTAMPTZ,
+  payment_id UUID,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_id UUID NOT NULL REFERENCES public.bookings(id) ON DELETE CASCADE,
+  payment_plan_id UUID NOT NULL REFERENCES public.payment_plans(id) ON DELETE CASCADE,
+  installment_id UUID REFERENCES public.installments(id) ON DELETE SET NULL,
+  customer_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  provider TEXT NOT NULL,
+  provider_transaction_id TEXT,
+  provider_invoice_id TEXT,
+  provider_order_id TEXT,
+  amount_cents BIGINT NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'EUR',
+  payment_status TEXT NOT NULL DEFAULT 'pending',
+  payment_method TEXT NOT NULL DEFAULT 'paypal',
+  verified_at TIMESTAMPTZ,
+  verified_by TEXT,
+  raw_response JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.payment_audit_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_id UUID REFERENCES public.bookings(id) ON DELETE CASCADE,
+  action TEXT NOT NULL,
+  performed_by TEXT NOT NULL,
+  previous_status TEXT,
+  new_status TEXT,
+  metadata JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.payment_provider_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider TEXT NOT NULL,
+  event_id TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  processed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (provider, event_id)
+);
+
+ALTER TABLE public.payment_plans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.installments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payment_audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payment_provider_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payment_audit_logs
+  ADD COLUMN IF NOT EXISTS previous_status TEXT,
+  ADD COLUMN IF NOT EXISTS new_status TEXT,
+  ADD COLUMN IF NOT EXISTS metadata JSONB;
+REVOKE ALL ON public.bookings, public.payment_plans, public.installments, public.payments, public.payment_audit_logs, public.payment_provider_events FROM anon, authenticated;
+GRANT ALL ON public.bookings, public.payment_plans, public.installments, public.payments, public.payment_audit_logs, public.payment_provider_events TO service_role;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_installments_plan_number
+  ON public.installments(payment_plan_id, installment_number);
+
+CREATE INDEX IF NOT EXISTS idx_payments_booking ON public.payments(booking_id);
+CREATE INDEX IF NOT EXISTS idx_payments_plan ON public.payments(payment_plan_id);
+CREATE INDEX IF NOT EXISTS idx_payments_status ON public.payments(payment_status);
+
 ALTER TABLE public.payment_plans
   ADD COLUMN IF NOT EXISTS terms_text TEXT,
   ADD COLUMN IF NOT EXISTS cancellation_policy_version TEXT,

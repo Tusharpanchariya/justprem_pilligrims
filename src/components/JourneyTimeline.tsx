@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { images } from '@/data/images';
+import { webpAssetPath, withBasePath } from '@/lib/public-assets';
 
 export interface Destination {
   num: string;
@@ -274,9 +275,9 @@ export default function JourneyTimeline() {
                   {/* Image Card Container */}
                   <div className="relative mb-6 h-[210px] rounded border border-antique-gold/20 shadow-2xl overflow-hidden group-hover:border-antique-gold/70 group-hover:shadow-[0_10px_30px_rgba(169,137,94,0.18)] transition-all duration-500">
                     <picture className="block h-full w-full">
-                      <source srcSet={d.img.replace(/\.(jpe?g|png|avif)$/i, '.webp')} type="image/webp" />
+                      <source srcSet={webpAssetPath(d.img)} type="image/webp" />
                       <img
-                        src={d.img}
+                        src={withBasePath(d.img)}
                         alt={d.name}
                         className="img-zoom h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                         loading="lazy"
@@ -382,9 +383,9 @@ export default function JourneyTimeline() {
                 <div className="flex-1 pt-1">
                   <div className="relative mb-3 h-[180px] overflow-hidden rounded border border-antique-gold/20 shadow-xl group-hover:border-antique-gold/60 transition-colors">
                     <picture className="block h-full w-full">
-                      <source srcSet={d.img.replace(/\.(jpe?g|png|avif)$/i, '.webp')} type="image/webp" />
+                      <source srcSet={webpAssetPath(d.img)} type="image/webp" />
                       <img
-                        src={d.img}
+                        src={withBasePath(d.img)}
                         alt={d.name}
                         className="img-zoom h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                         loading="lazy"
@@ -438,9 +439,9 @@ export default function JourneyTimeline() {
             {/* Destination Picture */}
             <div className="relative aspect-[16/9] w-full overflow-hidden bg-charcoal">
               <picture className="block h-full w-full">
-                <source srcSet={selectedDestination.img.replace(/\.(jpe?g|png|avif)$/i, '.webp')} type="image/webp" />
+                <source srcSet={webpAssetPath(selectedDestination.img)} type="image/webp" />
                 <img
-                  src={selectedDestination.img}
+                  src={withBasePath(selectedDestination.img)}
                   alt={selectedDestination.name}
                   className="h-full w-full object-cover"
                   decoding="async"

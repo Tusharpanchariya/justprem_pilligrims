@@ -1,3 +1,5 @@
+import { withBasePath } from '@/lib/public-assets';
+
 export default function Intro() {
   return (
     <section
@@ -26,9 +28,9 @@ export default function Intro() {
         {/* 3D Relief Route Map Centered */}
         <div className="reveal reveal-delay-2 relative w-full flex items-center justify-center my-4 md:my-6">
           <picture className="w-full max-w-[650px] md:max-w-[760px] lg:max-w-[850px] flex justify-center">
-            <source srcSet="/nepal_map_new.webp" type="image/webp" />
+            <source srcSet={withBasePath('/nepal_map_new.webp')} type="image/webp" />
             <img
-              src="/nepal_map_new.png"
+              src={withBasePath('/nepal_map_new.png')}
               alt="Our Himalayan Route Map of Nepal"
               className="w-full h-auto object-contain transform-gpu transition-transform duration-700 ease-out hover:scale-[1.02]"
               loading="lazy"

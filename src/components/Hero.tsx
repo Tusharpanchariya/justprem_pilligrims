@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion';
+import { withBasePath } from '@/lib/public-assets';
 
 interface HeroProps {
   onEnquire: () => void;
@@ -66,10 +67,9 @@ export default function Hero({ onEnquire }: HeroProps) {
             loop
             playsInline
             className="h-full w-full object-cover"
-            poster="/places_images/Poon-Hill-5058.jpg"
+            poster={withBasePath('/places_images/Poon-Hill-5058.jpg')}
           >
-            <source src="/hero_page_assets/hero_page.mp4?v=2" type="video/mp4" />
-            <source src="/hero_page_assets/hero_page .mp4" type="video/mp4" />
+            <source src={withBasePath('/hero_page_assets/hero_page.mp4?v=2')} type="video/mp4" />
           </video>
           <div className="absolute inset-0 bg-gradient-to-t from-[#141210]/75 via-[#141210]/40 to-[#141210]/60 pointer-events-none" />
         </div>
@@ -135,10 +135,9 @@ export default function Hero({ onEnquire }: HeroProps) {
               loop
               playsInline
               className="h-full w-full object-cover"
-              poster="/places_images/Poon-Hill-5058.jpg"
+              poster={withBasePath('/places_images/Poon-Hill-5058.jpg')}
             >
-              <source src="/hero_page_assets/hero_page.mp4?v=2" type="video/mp4" />
-              <source src="/hero_page_assets/hero_page .mp4" type="video/mp4" />
+              <source src={withBasePath('/hero_page_assets/hero_page.mp4?v=2')} type="video/mp4" />
             </video>
 
             {/* Cinematic Overlay & Warm Film Treatment */}

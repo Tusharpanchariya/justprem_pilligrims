@@ -1,5 +1,6 @@
 // Centralized image references for the Heart of the Himalayas Retreat.
 // All sourced from Pexels (license-free, guaranteed-loadable URLs).
+import { withBasePath } from '@/lib/public-assets';
 
 export const images = {
   heroPeak:
@@ -27,17 +28,17 @@ export const images = {
 
   // Experiences
   sacredEncounters:
-    '/places_images/livinghimalayan.png',
+    withBasePath('/places_images/livinghimalayan.png'),
   himalayanSilence:
-    '/places_images/mountaintrekking.JPG',
+    withBasePath('/places_images/mountaintrekking.JPG'),
   ancientWisdom:
-    '/places_images/spritualheritage.png',
+    withBasePath('/places_images/spritualheritage.png'),
   mountainWalks:
-    '/places_images/kirtanandsacredsound.JPG',
+    withBasePath('/places_images/kirtanandsacredsound.JPG'),
   meditationYoga:
-    '/daily_sadhna.jpg',
+    withBasePath('/daily_sadhna.jpg'),
   devotionalMusic:
-    '/places_images/satsangandyogicwisdom.JPG',
+    withBasePath('/places_images/satsangandyogicwisdom.JPG'),
 
   // Spiritual experience background
   spiritualBg:
@@ -86,9 +87,9 @@ export const images = {
     'https://images.pexels.com/photos/34544039/pexels-photo-34544039.jpeg?auto=compress&cs=tinysrgb&w=1920',
 
   // Day in the Himalayas
-  dawn: '/places_images/dawn.JPG',
-  morning: '/places_images/morning.png',
-  day: '/places_images/day.png',
-  evening: '/places_images/evening.JPG',
-  night: '/places_images/night.png',
+  dawn: withBasePath('/places_images/dawn.JPG'),
+  morning: withBasePath('/places_images/morning.png'),
+  day: withBasePath('/places_images/day.png'),
+  evening: withBasePath('/places_images/evening.JPG'),
+  night: withBasePath('/places_images/night.png'),
 };

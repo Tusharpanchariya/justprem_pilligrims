@@ -7,7 +7,7 @@ export interface RetreatPricing {
   fullPaymentCents: number;
   installmentTotalCents: number;
   currency: 'EUR';
-  paymentTest: boolean;
+  tier: 'early_bird' | 'standard';
   ready: boolean;
 }
 
@@ -16,7 +16,7 @@ const initialPricing: RetreatPricing = {
   fullPaymentCents: catalogPrices.fullPaymentCents,
   installmentTotalCents: catalogPrices.installmentTotalCents,
   currency: 'EUR',
-  paymentTest: false,
+  tier: catalogPrices.tier,
   ready: false,
 };
 
@@ -25,7 +25,7 @@ export function useRetreatPricing(): RetreatPricing {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/payments/create-booking', { cache: 'no-store' })
+    fetch('/nepal-retreat/api/payments/create-booking', { cache: 'no-store' })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Retreat pricing is unavailable.');
@@ -33,7 +33,7 @@ export function useRetreatPricing(): RetreatPricing {
           !Number.isSafeInteger(data.fullPaymentCents) ||
           !Number.isSafeInteger(data.installmentTotalCents) ||
           data.currency !== 'EUR' ||
-          typeof data.paymentTest !== 'boolean'
+          !['early_bird', 'standard'].includes(data.tier)
         ) throw new Error('Retreat pricing response is invalid.');
         if (active) setPricing({ ...data, ready: true });
       })

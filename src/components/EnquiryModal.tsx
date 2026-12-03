@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { X, Check, Loader2, ArrowRight, ChevronDown } from 'lucide-react';
+import { X, Check, Loader2, ArrowRight, ChevronDown, ArrowLeft } from 'lucide-react';
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { countries } from '@/lib/countries';
 import PaymentPlanSelector from '@/components/payments/PaymentPlanSelector';
@@ -46,8 +46,11 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
   const [agreementDialogOpen, setAgreementDialogOpen] = useState(false);
   const [agreementSigned, setAgreementSigned] = useState(false);
   const [signedInPreview, setSignedInPreview] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'payment-method' | 'paypal-checkout' | 'success' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'payment-method' | 'paypal-checkout' | 'payment-confirmation-pending' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const [paymentConfirming, setPaymentConfirming] = useState(false);
+  const [paypalOrderId, setPaypalOrderId] = useState('');
+  const [paypalTransactionId, setPaypalTransactionId] = useState('');
   const retreatPricing = useRetreatPricing();
 
   useEffect(() => {
@@ -64,16 +67,16 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !paymentConfirming) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, paymentConfirming]);
 
   useEffect(() => {
     if (!open) return;
     let active = true;
-    fetch('/api/agreements?slug=nepal-himalaya-2027').then(async (response) => {
+    fetch('/nepal-retreat/api/agreements?slug=nepal-himalaya-2027').then(async (response) => {
       const contentType = response.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) throw new Error('Agreement service is unavailable. Showing the local draft for review.');
       const data = await response.json();
@@ -119,6 +122,9 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
     setSignedInPreview(false);
     setStatus('idle');
     setErrorMsg('');
+    setPaymentConfirming(false);
+    setPaypalOrderId('');
+    setPaypalTransactionId('');
   };
 
   const selectedPlan = calculateAllPaymentPlans({
@@ -127,6 +133,33 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
     countryCode,
     customDueDates: DEFAULT_INSTALLMENT_DUE_DATES,
   }).find((plan) => plan.planType === paymentPlan)!;
+
+  const confirmPayPalOrder = async (orderId: string) => {
+    setPaypalOrderId(orderId);
+    setPaymentConfirming(true);
+    setErrorMsg('');
+    try {
+      const response = await fetch('/nepal-retreat/api/payments/capture-paypal-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId }),
+        cache: 'no-store',
+      });
+      const result = await response.json();
+      if (!response.ok || result.success !== true || result.status !== 'completed') {
+        setStatus('payment-confirmation-pending');
+        setErrorMsg(result.error || 'PayPal received the payment, but confirmation is still pending. Verify again shortly.');
+        return;
+      }
+      setPaypalTransactionId(result.transactionId || '');
+      setStatus('success');
+    } catch {
+      setStatus('payment-confirmation-pending');
+      setErrorMsg('We could not confirm the payment with the booking system yet. Do not pay again; verify the same payment again shortly.');
+    } finally {
+      setPaymentConfirming(false);
+    }
+  };
 
   const handleEligibilityChange = useCallback((next: CountryEligibility) => {
     setEligibility(next);
@@ -140,6 +173,7 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
   }, []);
 
   const handleClose = () => {
+    if (paymentConfirming) return;
     if (status === 'success') resetForm();
     onClose();
   };
@@ -188,7 +222,7 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
     setErrorMsg('');
 
     try {
-      const res = await fetch('/api/payments/create-booking', {
+      const res = await fetch('/nepal-retreat/api/payments/create-booking', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -247,16 +281,16 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
         {/* Close */}
         <button
           onClick={handleClose}
+          disabled={paymentConfirming}
           className="absolute right-6 top-6 text-[#EBE7DE]/50 transition-colors hover:text-[#F1EEE7]"
           aria-label="Close form"
         >
           <X size={20} strokeWidth={1} />
         </button>
 
-        {status !== 'paypal-checkout' && status !== 'success' && <aside className="mb-8 border border-[#E6DCC8]/15 bg-[#141416] p-5 text-left lg:absolute lg:right-10 lg:top-24 lg:mb-0 lg:w-[340px]">
+        {status !== 'paypal-checkout' && status !== 'payment-confirmation-pending' && status !== 'success' && <aside className="mb-8 border border-[#E6DCC8]/15 bg-[#141416] p-5 text-left lg:absolute lg:right-10 lg:top-24 lg:mb-0 lg:w-[340px]">
           <h3 className="mb-4 font-sans text-xs font-medium text-[#F1EEE7]">Your Booking</h3>
           <p className="border-b border-[#E6DCC8]/10 pb-3 text-[12px] text-[#EBE7DE]/70">Heart of the Himalayas · Apr 2027</p>
-          {retreatPricing.paymentTest && <p className="mt-3 border border-amber-300/30 bg-amber-300/5 px-3 py-2 text-[10px] uppercase tracking-[0.15em] text-amber-200">Live PayPal payment test · €10</p>}
           <div className="mt-4 flex justify-between text-[12px]"><span className="text-[#EBE7DE]/60">Retreat total</span><span className="text-[#F1EEE7]">{selectedPlan.formattedTotal}</span></div>
           <div className="mt-3 flex justify-between border-t border-[#E6DCC8]/10 pt-3 text-[12px]"><span className="font-medium text-[#F1EEE7]">Due at booking</span><span className="font-medium text-[#F1EEE7]">{selectedPlan.formattedInitial}</span></div>
           {selectedPlan.remainingBalanceCents > 0 && <div className="mt-2 flex justify-between text-[11px]"><span className="text-[#EBE7DE]/50">Remaining balance</span><span className="text-[#EBE7DE]/70">{selectedPlan.formattedRemaining}</span></div>}
@@ -278,7 +312,7 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
                   key={paymentPlan}
                   style={{ layout: "vertical", color: "gold", shape: "rect", label: "pay" }}
                   createOrder={async () => {
-                    const response = await fetch('/api/payments/create-paypal-order', {
+                    const response = await fetch('/nepal-retreat/api/payments/create-paypal-order', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({ bookingId, installmentId }),
@@ -288,19 +322,10 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
                     return order.orderId;
                   }}
                   onApprove={async (data) => {
-                    const response = await fetch('/api/payments/capture-paypal-order', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ orderId: data.orderID }),
-                    });
-                    const result = await response.json();
-                    if (!response.ok || !result.success) {
-                      setStatus('error');
-                      setErrorMsg(result.error || 'Payment verification failed. Contact support before retrying.');
-                      return;
-                    }
-                    setStatus('success');
+                    console.info('[paypal-checkout]', JSON.stringify({ stage: 'approved', orderId: data.orderID }));
+                    await confirmPayPalOrder(data.orderID);
                   }}
+                  
                   onError={(error) => {
                     console.error('PayPal checkout error:', error);
                     setStatus('error');
@@ -310,11 +335,31 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
               </PayPalScriptProvider>
             </div>
 
+            {paymentConfirming && <p role="status" aria-live="polite" className="mx-auto mt-4 flex max-w-sm items-center justify-center gap-2 text-[13px] text-[#DFC498]">
+              <Loader2 size={16} className="animate-spin" /> Confirming your payment and saving your booking…
+            </p>}
+
             <button
-              onClick={handleClose}
-              className="mt-8 font-sans text-[10px] uppercase font-medium tracking-[0.2em] text-[#EBE7DE]/60 transition-colors hover:text-[#F1EEE7]"
+              type="button"
+              disabled={paymentConfirming}
+              onClick={() => { setStatus('payment-method'); setErrorMsg(''); }}
+              className="mt-8 inline-flex items-center gap-2 font-sans text-[10px] uppercase font-medium tracking-[0.2em] text-[#EBE7DE]/60 transition-colors hover:text-[#F1EEE7] disabled:opacity-40"
             >
-              Cancel Payment
+              <ArrowLeft size={14} /> Back to payment options
+            </button>
+          </div>
+        ) : status === 'payment-confirmation-pending' ? (
+          <div className="py-10 text-center" role="status" aria-live="polite">
+            <div className="mx-auto mb-7 flex h-16 w-16 items-center justify-center rounded-full border border-amber-300/30">
+              {paymentConfirming ? <Loader2 size={24} className="animate-spin text-[#DFC498]" /> : <span className="text-2xl text-[#DFC498]">…</span>}
+            </div>
+            <h3 className="mb-4 font-serif text-3xl font-medium text-[#F1EEE7]">Confirming your payment</h3>
+            <p className="mx-auto mb-4 max-w-lg text-[14px] leading-relaxed text-[#EBE7DE]/70">
+              PayPal has returned your approval. We are waiting for the verified payment record to finish saving. Please do not pay again. Your booking reference is <strong className="text-[#DFC498]">{bookingReference}</strong>.
+            </p>
+            {errorMsg && <p className="mx-auto mb-6 max-w-lg text-[12px] text-amber-200/80">{errorMsg}</p>}
+            <button type="button" disabled={paymentConfirming || !paypalOrderId} onClick={() => void confirmPayPalOrder(paypalOrderId)} className="mx-auto mt-3 flex h-12 items-center justify-center gap-2 bg-[#0eaa78] px-6 text-[11px] font-medium uppercase tracking-[0.12em] text-white disabled:opacity-50">
+              {paymentConfirming ? <><Loader2 size={16} className="animate-spin" /> Verifying payment…</> : 'Verify payment status'}
             </button>
           </div>
         ) : status === 'success' ? (
@@ -367,8 +412,15 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
                   Payment Successful
                 </h3>
                 <p className="mb-4 font-sans text-[14px] font-light leading-[1.6] text-[#EBE7DE]/70">
-                  Thank you, {name.split(' ')[0] || 'traveler'}. PayPal confirmed your first payment for booking {bookingReference}. We will contact you shortly with preparation details.
+                  Thank you, {name.split(' ')[0] || 'traveler'}. PayPal confirmed {selectedPlan.formattedInitial} for booking <strong className="text-[#DFC498]">{bookingReference}</strong>. Your payment record and booking are saved.
                 </p>
+                <div className="mx-auto mt-6 max-w-md border border-emerald-400/25 bg-emerald-400/5 p-5 text-left text-[12px] text-[#EBE7DE]/75">
+                  <p className="flex justify-between gap-4"><span>Payment status</span><strong className="text-emerald-300">Successful</strong></p>
+                  <p className="mt-3 flex justify-between gap-4"><span>Paid today</span><strong className="text-[#F1EEE7]">{selectedPlan.formattedInitial}</strong></p>
+                  <p className="mt-3 flex justify-between gap-4"><span>Remaining balance</span><strong className="text-[#F1EEE7]">{selectedPlan.formattedRemaining}</strong></p>
+                  {paypalTransactionId && <p className="mt-3 break-all border-t border-[#E6DCC8]/10 pt-3"><span className="block text-[#EBE7DE]/50">PayPal transaction ID</span><strong className="mt-1 block font-mono text-[10px] text-[#DFC498]">{paypalTransactionId}</strong></p>}
+                </div>
+                <p className="mt-5 text-[12px] text-[#EBE7DE]/55">A payment confirmation email will be sent to {email}.</p>
               </>
             )}
 

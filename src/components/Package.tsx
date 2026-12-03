@@ -53,7 +53,7 @@ export default function Package({ onEnquire }: PackageProps) {
 
           <div className="inline-flex items-center justify-center border border-[#E6DCC8]/20 px-6 py-2 mb-8">
             <span className="font-sans text-[10px] font-medium uppercase tracking-[0.25em] text-[#E6DCC8]/90">
-              {retreatPricing.paymentTest ? 'Temporary Payment Test' : 'Early Bird'}
+              {retreatPricing.tier === 'early_bird' ? 'Early Bird' : 'Standard'}
             </span>
           </div>
 
@@ -84,20 +84,20 @@ export default function Package({ onEnquire }: PackageProps) {
             </div>
 
             <span className="font-sans text-[11px] md:text-[12px] uppercase tracking-[0.15em] text-[#E6DCC8]/80 mb-2">
-              {retreatPricing.paymentTest ? 'TEST PAYMENT ONLY · EUR' : 'Early Bird Rate'}
+              {retreatPricing.tier === 'early_bird' ? 'Early Bird Rate' : 'Standard Rate'}
             </span>
-            {!retreatPricing.paymentTest && <span className="font-sans text-[12px] md:text-[13px] font-light text-[#EBE7DE]/60">
-              Available until 1 January 2027
+            {retreatPricing.tier === 'early_bird' && <span className="font-sans text-[12px] md:text-[13px] font-light text-[#EBE7DE]/60">
+              Available through 31 December 2026
             </span>}
           </div>
 
-          {!retreatPricing.paymentTest && <div className="mb-10">
+          {retreatPricing.tier === 'early_bird' && <div className="mb-10">
             <span className="font-serif text-2xl md:text-3xl font-light text-[#F1EEE7] line-through decoration-antique-gold/80 decoration-[2px]">
               Standard Rate &euro;2,350
             </span>
           </div>}
 
-          {!retreatPricing.paymentTest && <p className="max-w-md font-sans text-[13px] md:text-[14px] font-light leading-relaxed text-[#EBE7DE]/70 mb-8">
+          {retreatPricing.tier === 'early_bird' && <p className="max-w-md font-sans text-[13px] md:text-[14px] font-light leading-relaxed text-[#EBE7DE]/70 mb-8">
             Secure the Early Bird rate before 1 January and save &euro;450 on your Retreat.
           </p>}
 

@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Calendar, MapPin, Users, Clock, Sparkles } from 'lucide-react';
 import { Experience } from '@/data/experiences';
+import { withBasePath } from '@/lib/public-assets';
 
 interface ExperienceCardProps {
   experience: Experience;
@@ -20,7 +21,7 @@ export default function ExperienceCard({ experience }: ExperienceCardProps) {
       {/* Hero Image with Overlay */}
       <div className="relative aspect-[16/10] overflow-hidden">
         <img
-          src={experience.heroImage}
+          src={withBasePath(experience.heroImage)}
           alt={experience.title}
           className="h-full w-full object-cover img-zoom"
           loading="lazy"

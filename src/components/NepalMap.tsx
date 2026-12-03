@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/lib/public-assets';
+
 export default function NepalMap() {
   return (
     <section
@@ -23,9 +25,9 @@ export default function NepalMap() {
         <div className="reveal reveal-delay-2 relative w-full mx-auto flex items-center justify-center">
           <div className="relative w-full max-w-[1400px] aspect-[16/10] sm:aspect-[16/9] flex items-center justify-center">
             <picture className="w-full h-full flex items-center justify-center">
-              <source srcSet="/nepal_3d_map.webp" type="image/webp" />
+              <source srcSet={withBasePath('/nepal_3d_map.webp')} type="image/webp" />
               <img
-                src="/nepal_3d_map.png"
+                src={withBasePath('/nepal_3d_map.png')}
                 alt="3D Relief Map of Nepal"
                 className="w-full h-full object-contain scale-[1.3] sm:scale-[1.38] md:scale-[1.45] lg:scale-[1.5] transform-gpu transition-transform duration-700 ease-out hover:scale-[1.53]"
                 loading="lazy"

@@ -2,6 +2,7 @@ import shoorsenaImg from '../../assets/team_memebers/shoorsenadas.webp';
 import swamiImg from '../../assets/team_memebers/swamianirudha.webp';
 import vanamaliImg from '../../assets/team_memebers/vanmalio.webp';
 import aikaImg from '../../assets/team_memebers/aika.webp';
+import { withBasePath } from '@/lib/public-assets';
 
 // Team members list
 const team = [
@@ -67,7 +68,7 @@ export default function Guides() {
                   }`}
                 >
                   <img
-                    src={member.img.src}
+                    src={withBasePath(member.img.src)}
                     alt={member.name}
                     className={`h-full w-full object-cover transition-transform duration-1000 group-hover:scale-105 ${
                       isLeader ? 'object-[32%_15%]' : 'object-center'

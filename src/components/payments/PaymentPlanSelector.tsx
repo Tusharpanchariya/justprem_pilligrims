@@ -73,7 +73,7 @@ export default function PaymentPlanSelector({
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/payments/country-eligibility?countryCode=${encodeURIComponent(selectedCountryCode)}`)
+    fetch(`/nepal-retreat/api/payments/country-eligibility?countryCode=${encodeURIComponent(selectedCountryCode)}`)
       .then(async (response) => {
         const type = response.headers.get('content-type') || '';
         if (!type.includes('application/json')) throw new Error('Could not load payment eligibility.');

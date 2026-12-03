@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { createSignedAgreementPdf } from '@/lib/payments/agreement-pdf';
 import { INITIAL_RETREAT_TERMS } from '@/lib/payments/initial-terms';
-import { getEffectiveRetreatPrices, PAYMENT_TEST_TERMS_VERSION_SUFFIX, withPaymentTestTerms } from '@/lib/payments/server-pricing';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,30 +58,20 @@ export async function GET(req: NextRequest) {
       .eq('status', 'published')
       .maybeSingle();
     if (data) {
-      const prices = getEffectiveRetreatPrices();
-      const agreement = prices.paymentTest
-        ? { ...data, version: `${data.version}${PAYMENT_TEST_TERMS_VERSION_SUFFIX}`, content: withPaymentTestTerms(data.content) }
-        : data;
-      return NextResponse.json({ agreement });
+      return NextResponse.json({ agreement: data });
     }
   } catch (err) {
     console.warn('[agreements] Could not fetch retreat_terms from DB:', err);
   }
 
-  try {
-    const prices = getEffectiveRetreatPrices();
-    const agreement = {
-      id: 'default-nepal-2027',
-      version: `1.0${prices.paymentTest ? PAYMENT_TEST_TERMS_VERSION_SUFFIX : ''}`,
-      title: 'Heart of the Himalayas Retreat Terms & Conditions',
-      content: prices.paymentTest ? withPaymentTestTerms(INITIAL_RETREAT_TERMS) : INITIAL_RETREAT_TERMS,
-      published_at: '2026-11-01T00:00:00.000Z',
-    };
-    return NextResponse.json({ agreement });
-  } catch (error) {
-    console.error('[agreements] Payment test agreement configuration error:', error);
-    return NextResponse.json({ error: 'The retreat agreement is temporarily unavailable.' }, { status: 503 });
-  }
+  const agreement = {
+    id: 'default-nepal-2027',
+    version: '1.0',
+    title: 'Heart of the Himalayas Retreat Terms & Conditions',
+    content: INITIAL_RETREAT_TERMS,
+    published_at: '2026-11-01T00:00:00.000Z',
+  };
+  return NextResponse.json({ agreement });
 }
 
 export async function POST(req: NextRequest) {

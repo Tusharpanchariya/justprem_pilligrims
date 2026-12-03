@@ -1,4 +1,5 @@
 import { images } from '@/data/images';
+import { webpAssetPath, withBasePath } from '@/lib/public-assets';
 
 const experiences = [
   {
@@ -64,9 +65,9 @@ export default function Experiences() {
             >
               <div className="relative mb-6 aspect-[4/5] overflow-hidden">
                 <picture className="block h-full w-full">
-                  <source srcSet={exp.img.replace(/\\.(jpe?g|png|avif)$/i, '.webp')} type="image/webp" />
+                  <source srcSet={webpAssetPath(exp.img)} type="image/webp" />
                   <img
-                    src={exp.img}
+                    src={withBasePath(exp.img)}
                     alt={exp.title}
                     className="img-zoom h-full w-full object-cover"
                     loading="lazy"

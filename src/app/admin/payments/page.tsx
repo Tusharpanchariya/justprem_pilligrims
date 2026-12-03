@@ -7,10 +7,7 @@ interface PageProps {
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://necshsshposzhmnvssgd.supabase.co';
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return null;
   return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 }
@@ -89,7 +86,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps) {
       dbError = err?.message || 'Database connection failed';
     }
   } else {
-    dbError = 'Supabase not configured';
+    dbError = 'SUPABASE_SERVICE_ROLE_KEY is not configured on the server';
   }
 
   return (

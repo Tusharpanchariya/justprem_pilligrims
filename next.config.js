@@ -1,8 +1,12 @@
 
 /** @type {import('next').NextConfig} */
+const basePath = "/nepal-retreat";
 const nextConfig = {
   // Serve Nepal Retreat under /nepal-retreat
-  basePath: "/nepal-retreat",
+  basePath,
+  env: {
+    NEXT_PUBLIC_BASE_PATH: basePath,
+  },
 
   reactStrictMode: true,
 

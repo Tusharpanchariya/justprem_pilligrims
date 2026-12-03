@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { withBasePath } from '@/lib/public-assets';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Instagram } from 'lucide-react';
 import { EDITORIAL_EASING } from '@/lib/motion';
@@ -127,7 +128,7 @@ export default function GalleryShowcaseSection() {
           >
             <div className="group relative w-full h-full min-h-[420px] overflow-hidden rounded-sm bg-[#E8DFD0] border border-[#E8DFD0]">
               <Image
-                src={MOMENTS[0].image}
+                src={withBasePath(MOMENTS[0].image)}
                 alt={MOMENTS[0].title}
                 fill
                 className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
@@ -161,7 +162,7 @@ export default function GalleryShowcaseSection() {
               className="group relative w-full aspect-[16/10] overflow-hidden rounded-sm bg-[#E8DFD0] border border-[#E8DFD0]"
             >
               <Image
-                src={MOMENTS[1].image}
+                src={withBasePath(MOMENTS[1].image)}
                 alt={MOMENTS[1].title}
                 fill
                 className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
@@ -193,7 +194,7 @@ export default function GalleryShowcaseSection() {
                 className="group relative w-full aspect-square overflow-hidden rounded-sm bg-[#E8DFD0] border border-[#E8DFD0]"
               >
                 <Image
-                  src={MOMENTS[2].image}
+                  src={withBasePath(MOMENTS[2].image)}
                   alt={MOMENTS[2].title}
                   fill
                   className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
@@ -219,7 +220,7 @@ export default function GalleryShowcaseSection() {
                 className="group relative w-full aspect-square overflow-hidden rounded-sm bg-[#E8DFD0] border border-[#E8DFD0]"
               >
                 <Image
-                  src={MOMENTS[3].image}
+                  src={withBasePath(MOMENTS[3].image)}
                   alt={MOMENTS[3].title}
                   fill
                   className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
@@ -249,7 +250,7 @@ export default function GalleryShowcaseSection() {
           >
             <div className="group relative w-full h-full min-h-[420px] overflow-hidden rounded-sm bg-[#E8DFD0] border border-[#E8DFD0]">
               <Image
-                src={MOMENTS[4].image}
+                src={withBasePath(MOMENTS[4].image)}
                 alt={MOMENTS[4].title}
                 fill
                 className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"

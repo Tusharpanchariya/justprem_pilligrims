@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { withBasePath } from '@/lib/public-assets';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Mountain, Music, Heart, Users } from 'lucide-react';
 import { EDITORIAL_EASING } from '@/lib/motion';
@@ -57,7 +58,7 @@ export default function CommunityStoriesSection() {
           >
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm bg-[#E8DFD0] border border-[#E8DFD0] shadow-[0_20px_50px_-15px_rgba(45,47,38,0.1)]">
               <Image
-                src="/about_page/PPF02632.webp"
+                src={withBasePath('/about_page/PPF02632.webp')}
                 alt="JustPrem community gathering in Rishikesh"
                 fill
                 className="object-cover object-center transition-transform duration-1000 ease-out hover:scale-[1.03]"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import mainPageBg from '../../assets/nepal_natureimages/main_page.webp';
+import { withBasePath } from '@/lib/public-assets';
 
 interface NepalHeroProps {
   onEnquire: () => void;
@@ -28,7 +29,7 @@ export default function NepalHero({ onEnquire }: NepalHeroProps) {
         }}
       >
         <img
-          src={mainPageBg.src}
+          src={withBasePath(mainPageBg.src)}
           alt="Himalayan snow peak at sunrise"
           className="h-full w-full object-cover"
           style={{ animation: 'slowZoom 25s ease-out forwards' }}

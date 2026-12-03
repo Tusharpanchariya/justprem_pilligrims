@@ -5,6 +5,7 @@ import { getPayPalAccessToken, getPayPalApiBaseUrl } from '@/lib/payments/paypal
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  const traceId = req.headers.get('x-vercel-id') || crypto.randomUUID();
   try {
     const rawBody = await req.text();
     if (rawBody.length > 1_000_000) return NextResponse.json({ error: 'Payload too large.' }, { status: 413 });
@@ -36,10 +37,14 @@ export async function POST(req: NextRequest) {
     if (typeof event.id !== 'string' || typeof event.event_type !== 'string') {
       return NextResponse.json({ error: 'Invalid webhook event.' }, { status: 400 });
     }
-    const { data: duplicate } = await supabaseServer.from('payment_provider_events').select('id')
+    const { data: duplicate, error: duplicateError } = await supabaseServer.from('payment_provider_events').select('id')
       .eq('provider', 'paypal').eq('event_id', event.id).maybeSingle();
+    if (duplicateError) {
+      console.error('[paypal-payment]', JSON.stringify({ traceId, stage: 'webhook_dedup_lookup_failed', eventId: event.id, errorCode: duplicateError.code }));
+      return NextResponse.json({ error: 'Unable to validate webhook delivery.' }, { status: 503 });
+    }
     if (duplicate) return NextResponse.json({ received: true, duplicate: true });
-
+    console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'webhook_verified', eventId: event.id, eventType: event.event_type }));
     const resource = event.resource || {};
     const orderId = resource.supplementary_data?.related_ids?.order_id;
     if (['PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.CAPTURE.DENIED', 'PAYMENT.CAPTURE.DECLINED'].includes(event.event_type)) {
@@ -56,14 +61,19 @@ export async function POST(req: NextRequest) {
             !Number.isSafeInteger(amountCents) || amountCents !== Number(payment.amount_cents)) {
           return NextResponse.json({ error: 'Webhook payment did not match the expected amount.' }, { status: 409 });
         }
-        const { error } = await supabaseServer.rpc('reconcile_verified_payment', {
+        console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'webhook_reconciliation_started', eventId: event.id, orderId, transactionId: resource.id, amountCents }));
+        const { data: reconciled, error } = await supabaseServer.rpc('reconcile_verified_payment', {
           p_provider_order_id: orderId,
           p_provider_transaction_id: resource.id,
           p_amount_cents: amountCents,
           p_raw_response: { eventId: event.id, captureId: resource.id, status: resource.status, amount: resource.amount },
           p_verified_by: 'paypal_webhook',
         });
-        if (error) return NextResponse.json({ error: 'Payment reconciliation failed.' }, { status: 503 });
+        if (error || typeof reconciled !== 'boolean') {
+          console.error('[paypal-payment]', JSON.stringify({ traceId, stage: 'webhook_reconciliation_failed', eventId: event.id, orderId, errorCode: error?.code || 'INVALID_RPC_RESULT' }));
+          return NextResponse.json({ error: 'Payment reconciliation failed.' }, { status: 503 });
+        }
+        console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'webhook_reconciliation_complete', eventId: event.id, orderId, transactionId: resource.id, duplicate: reconciled === false }));
       } else {
         const { error } = await supabaseServer.rpc('mark_payment_failed', {
           p_provider_order_id: orderId,

@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
+import { withBasePath } from '@/lib/public-assets';
 
 import { ArrowUpRight } from 'lucide-react';
 
@@ -186,7 +187,7 @@ export default function ManyPathsSection({ onEnquire }: ManyPathsSectionProps) {
                       className="h-full w-full relative"
                     >
                       <img
-                        src={item.image}
+                        src={withBasePath(item.image)}
                         alt={item.imageAlt}
                         className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.035]"
                         loading="lazy"

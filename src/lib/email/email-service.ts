@@ -29,7 +29,6 @@ export interface EmailPayload {
   reason?: string;
   agreementReference?: string;
   customMessage?: string;
-  paymentTest?: boolean;
 }
 
 export interface EmailSendResult {
@@ -61,9 +60,7 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
     transactionReference = '',
     reason = '',
     agreementReference = '',
-    paymentTest = false,
   } = payload;
-  const isPaymentTest = paymentTest || bookingReference.startsWith('TEST-');
 
   const myBookingUrl = `${BASE_URL}/my-booking?ref=${encodeURIComponent(bookingReference)}&email=${encodeURIComponent(payload.to)}`;
 
@@ -200,15 +197,6 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
       ];
       closingNote = 'If you have questions regarding this notice, our team is at your disposal.';
       break;
-  }
-
-  if (isPaymentTest) {
-    subject = `[PAYMENT TEST] ${subject}`;
-    headline = `Payment test: ${headline}`;
-    intro = type === 'registration_confirmation'
-      ? `Dear ${customerName}, this TEST- booking was created for an authorized live PayPal payment test. It does not reserve a retreat place or promise retreat services.`
-      : `Dear ${customerName}, PayPal confirmed a real payment of ${amountFormatted} for payment test record ${bookingReference}. This TEST- record is not a commercial retreat reservation and does not reserve a retreat place.`;
-    closingNote = 'This was a live payment test. The charge is not automatically refunded; any refund is handled separately.';
   }
 
   const detailsHtml = detailsRows

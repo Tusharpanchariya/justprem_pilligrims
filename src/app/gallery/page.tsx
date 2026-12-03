@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { webpAssetPath, withBasePath } from '@/lib/public-assets';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import EnquiryModal from '@/components/EnquiryModal';
@@ -224,9 +225,9 @@ export default function GalleryPage() {
                 className="group relative cursor-pointer overflow-hidden border border-antique-gold/15 bg-charcoal/40 aspect-[4/3] transition-all hover:border-antique-gold/50"
               >
                 <picture className="block h-full w-full">
-                  <source srcSet={item.url.replace(/\.(jpe?g|png|avif)$/i, '.webp')} type="image/webp" />
+                  <source srcSet={webpAssetPath(item.url)} type="image/webp" />
                   <img
-                    src={item.url}
+                    src={withBasePath(item.url)}
                     alt={item.title}
                     className="h-full w-full object-cover img-zoom"
                     loading="lazy"
@@ -272,9 +273,9 @@ export default function GalleryPage() {
           >
             <div className="flex-1 bg-black flex items-center justify-center">
               <picture className="flex items-center justify-center w-full">
-                <source srcSet={selectedImage.url.replace(/\.(jpe?g|png|avif)$/i, '.webp')} type="image/webp" />
+                <source srcSet={webpAssetPath(selectedImage.url)} type="image/webp" />
                 <img
-                  src={selectedImage.url}
+                  src={withBasePath(selectedImage.url)}
                   alt={selectedImage.title}
                   className="max-h-[75vh] w-full object-contain"
                   decoding="async"

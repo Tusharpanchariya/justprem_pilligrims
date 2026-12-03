@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import Image from 'next/image';
+import { withBasePath } from '@/lib/public-assets';
 import { motion } from 'framer-motion';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -144,7 +145,7 @@ export default function OurStoryPage() {
             >
               <div className="relative w-full h-[500px] sm:h-[650px] lg:h-full min-h-[550px] rounded-xl overflow-hidden shadow-sm">
                 <Image
-                  src="/about_page/PPF02632.webp"
+                  src={withBasePath('/about_page/PPF02632.webp')}
                   alt="Just Prem Founders"
                   fill
                   priority
@@ -162,7 +163,7 @@ export default function OurStoryPage() {
           {/* Background Image */}
           <div className="absolute inset-0 z-0">
             <Image
-              src="/our-story/mountains.jpg"
+              src={withBasePath('/our-story/mountains.jpg')}
               alt="Misty Rishikesh Mountains"
               fill
               className="object-cover object-center filter brightness-105 contrast-[0.92]"
