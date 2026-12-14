@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { getPayPalAccessToken, getPayPalApiBaseUrl } from '@/lib/payments/paypal-server';
 import { sendPaymentConfirmationEmail } from '@/lib/email/payment-confirmations';
+import { sendTransactionalEmail } from '@/lib/email/email-service';
+import { formatCentsToEuros } from '@/lib/payments/plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,18 +83,42 @@ export async function POST(req: NextRequest) {
           amountCents,
           transactionReference: resource.id,
           paymentMethod: 'PayPal',
+          paymentId: payment.id,
         });
         if (!emailResult.success) {
           console.error('[paypal-webhook] Payment was reconciled, but confirmation email failed:', emailResult.error);
           return NextResponse.json({ error: 'Payment was recorded; confirmation email delivery will be retried.' }, { status: 503 });
         }
       } else {
+        const failReason = String(resource.status || event.event_type).slice(0, 200);
         const { error } = await supabaseServer.rpc('mark_payment_failed', {
           p_provider_order_id: orderId,
           p_provider_transaction_id: resource.id,
-          p_reason: String(resource.status || event.event_type).slice(0, 200),
+          p_reason: failReason,
         });
         if (error) return NextResponse.json({ error: 'Failed payment update did not complete.' }, { status: 503 });
+
+        try {
+          const { data: booking } = await supabaseServer
+            .from('bookings')
+            .select('booking_reference, customer_name, customer_email, pilgrimage_title')
+            .eq('id', payment.booking_id)
+            .maybeSingle();
+          if (booking) {
+            await sendTransactionalEmail({
+              to: booking.customer_email,
+              customerName: booking.customer_name,
+              bookingReference: booking.booking_reference,
+              type: 'failed_payment_notification',
+              retreatTitle: booking.pilgrimage_title || 'Heart of the Himalayas – Nepal Retreat',
+              amountFormatted: formatCentsToEuros(Number(payment.amount_cents)),
+              reason: failReason,
+              idempotencySuffix: resource.id || event.id,
+            });
+          }
+        } catch (emailErr) {
+          console.warn('[paypal-webhook] Failed payment email warning (non-fatal):', emailErr);
+        }
       }
     }
 

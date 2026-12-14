@@ -17,7 +17,7 @@ const destinations: Destination[] = [
   {
     num: '01',
     name: 'Kathmandu',
-    desc: 'HIMALAYAN GATEWAY.BUDDHIST.HERITAGE. COLOURFUL BAZAARS',
+    desc: 'Himalayan gateway &middot; Buddhist heritage &middot; colourful bazaars',
     img: '/places_images/kathmandu2.jpg',
     elevation: '~1,400 m',
     story:
@@ -26,7 +26,7 @@ const destinations: Destination[] = [
   {
     num: '02',
     name: 'Pokhara',
-    desc: 'Lakeside serenity &middot. gateway to the mountains',
+    desc: 'Lakeside serenity &middot; gateway to the mountains',
     img: '/places_images/pokhara2.jpg',
     elevation: '~822 m',
     story:
@@ -44,7 +44,7 @@ const destinations: Destination[] = [
   // {
   //   num: '04',
   //   name: 'Chomrong',
-  //   desc: 'Stone steps &middot. heart of the Annapurna sanctuary',
+  //   desc: 'Stone steps &middot; heart of the Annapurna sanctuary',
   //   img: '/places_images/chomrong.webp',
   //   elevation: '~2,165 m',
   //   story:
@@ -53,7 +53,7 @@ const destinations: Destination[] = [
   {
     num: '05',
     name: 'Poon Hill',
-    desc: 'Golden sunrise &middot. panoramic Himalayan peaks',
+    desc: 'Golden sunrise &middot; panoramic Himalayan peaks',
     img: '/places_images/poonhill.jpg',
     elevation: '~3,210 m',
     story:
@@ -89,7 +89,7 @@ const destinations: Destination[] = [
   {
     num: '09',
     name: 'Kagbeni',
-    desc: 'Ancient fortress &middot. gateway to Upper Mustang',
+    desc: 'Ancient fortress &middot; gateway to Upper Mustang',
     img: images.pj8,
     elevation: '~2,800 m',
     story:
@@ -98,7 +98,7 @@ const destinations: Destination[] = [
   {
     num: '10',
     name: 'Muktinath',
-    desc: '108 WATERS . ONE DIVINE SOURCE. PATH TO MOKSHA ',
+    desc: '108 waters &middot; one divine source &middot; path to moksha',
     img: '/places_images/muktinath.jpg',
     elevation: '~3,800 m',
     story:

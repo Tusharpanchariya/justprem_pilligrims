@@ -23,11 +23,12 @@ function formatDate(dateStr: string): string {
   }
 }
 
-type FilterTab = 'all' | 'pending' | 'confirmed' | 'overdue' | 'cancellation_requested';
+type FilterTab = 'all' | 'pending' | 'partially_paid' | 'confirmed' | 'overdue' | 'cancellation_requested';
 
 function StatusBadge({ status }: { status: string }) {
   const configs: Record<string, string> = {
     confirmed: 'border-emerald-500/40 text-emerald-400',
+    partially_paid: 'border-[#DFC498]/40 text-[#DFC498]',
     pending: 'border-amber-500/40 text-amber-400',
     cancellation_requested: 'border-red-500/40 text-red-400',
     cancelled: 'border-red-500/40 text-red-400',

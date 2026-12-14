@@ -43,15 +43,36 @@ export async function GET(req: NextRequest) {
       .eq('payment_plan_id', plan?.id || '')
       .order('installment_number', { ascending: true });
 
-    // Fetch payments
+    // Fetch payments (sanitized projection - never expose raw_response)
     const { data: payments } = await supabaseServer
       .from('payments')
-      .select('*')
+      .select('id, installment_id, provider, provider_transaction_id, provider_invoice_id, amount_cents, currency, payment_status, payment_method, verified_at, created_at')
       .eq('booking_id', booking.id)
       .order('created_at', { ascending: false });
 
     const { data: agreement } = await supabaseServer.from('signed_agreements')
       .select('agreement_reference, terms_version, signed_at').eq('booking_id', booking.id).maybeSingle();
+
+    // Fetch invoices (gracefully handle if table not yet migrated)
+    let invoices: Array<{ payment_id: string; invoice_number: string; payment_type: string; issued_at: string }> = [];
+    try {
+      const { data: invRows } = await supabaseServer
+        .from('invoices')
+        .select('payment_id, invoice_number, payment_type, issued_at')
+        .eq('booking_id', booking.id);
+      if (invRows) invoices = invRows;
+    } catch {
+      // Non-fatal fallback
+    }
+
+    const instList = installments || [];
+    const totalBookingCents = Number(plan?.total_amount_cents ?? booking.total_price_cents ?? 0);
+    const remainingBalanceCents = Math.max(0, Number(plan?.outstanding_amount_cents ?? totalBookingCents));
+    const totalPaidCents = Math.max(0, totalBookingCents - remainingBalanceCents);
+    const paidInstallments = instList.filter((i) => i.status === 'paid').length;
+    const totalInstallments = instList.length;
+    const nextUnpaid = instList.find((i) => i.status !== 'paid');
+    const isFullyPaid = totalBookingCents > 0 && remainingBalanceCents === 0 && paidInstallments === totalInstallments && totalInstallments > 0;
 
     return NextResponse.json({
       success: true,
@@ -66,6 +87,9 @@ export async function GET(req: NextRequest) {
         departureDate: booking.departure_date,
         totalPriceCents: booking.total_price_cents,
         bookingStatus: booking.booking_status,
+        paymentStatus: booking.payment_status || (isFullyPaid ? 'fully_paid' : totalPaidCents > 0 ? 'partially_paid' : 'unpaid'),
+        fullyPaidAt: booking.fully_paid_at || null,
+        slotConfirmedAt: booking.slot_confirmed_at || null,
         createdAt: booking.created_at,
         agreementReference: agreement?.agreement_reference || null,
         agreementVersion: agreement?.terms_version || null,
@@ -80,8 +104,20 @@ export async function GET(req: NextRequest) {
         status: plan.status,
         currency: plan.currency,
       } : null,
-      installments: installments|| [],
+      summary: {
+        totalBookingCents,
+        totalPaidCents,
+        remainingBalanceCents,
+        totalInstallments,
+        paidInstallments,
+        remainingInstallments: Math.max(0, totalInstallments - paidInstallments),
+        nextDueDate: nextUnpaid?.due_date || null,
+        isFullyPaid,
+        isSlotConfirmed: isFullyPaid,
+      },
+      installments: instList,
       payments: payments || [],
+      invoices,
     });
   } catch (err) {
     console.error('[booking-status] Error:', err);

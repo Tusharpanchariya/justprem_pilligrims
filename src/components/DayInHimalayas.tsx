@@ -37,8 +37,8 @@ export default function DayInHimalayas() {
           <p className="reveal mb-6 text-[11px] uppercase tracking-ultra text-antique-gold">
             The Rhythm
           </p>
-          <h2 className="reveal reveal-delay-1 font-serif text-4xl font-light leading-tight text-ivory sm:text-5xl md:text-6xl lg:text-7xl max-w-4xl mx-auto">
-          12 DAYS TO RECONNECT WITH YOURSELF
+          <h2 className="reveal reveal-delay-1 font-serif lining-nums text-4xl font-light leading-tight text-ivory sm:text-5xl md:text-6xl lg:text-7xl max-w-4xl mx-auto">
+            12 Days to Reconnect with Yourself
           </h2>
           <p className="reveal reveal-delay-2 mt-6 max-w-3xl mx-auto text-sm font-light leading-relaxed text-stone/70 md:text-base lg:text-[17px]">
           Step away from the noise, reconnect with yourself and experience life differently. Wake up in the Himalayas. Move your body, quiet your mind and explore sacred lands.Through yoga, meditation, Bhakti, satsang and mountain adventures- discover a deeper connection with Yourself & the world around you. Return with a clearer mind, an open Heart and a renewed sense of what truly matters

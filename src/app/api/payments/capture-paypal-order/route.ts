@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     if (payment.payment_status === 'completed' && payment.provider_transaction_id) {
       const { data: completedBooking } = await supabaseServer.from('bookings')
         .select('booking_reference, booking_status').eq('id', payment.booking_id).maybeSingle();
-      if (completedBooking?.booking_status !== 'confirmed') {
+      if (!['confirmed', 'partially_paid'].includes(completedBooking?.booking_status || '')) {
         console.error('[paypal-payment]', JSON.stringify({ traceId, stage: 'completed_payment_booking_status_mismatch', bookingId: payment.booking_id }));
         return NextResponse.json({ error: 'The payment is recorded but the booking confirmation needs reconciliation. Do not pay again.' }, { status: 503 });
       }
@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
         amountCents: Number(payment.amount_cents),
         transactionReference: payment.provider_transaction_id,
         paymentMethod: 'PayPal',
+        paymentId: payment.id,
       });
       return NextResponse.json({
         success: true,
@@ -143,10 +144,11 @@ export async function POST(req: NextRequest) {
         : Promise.resolve({ data: { status: 'paid' }, error: null }),
     ]);
     if (savedPayment.error || savedBooking.error || savedInstallment.error ||
-        savedPayment.data?.payment_status !== 'completed' ||
-        savedPayment.data?.provider_transaction_id !== capture.id ||
-        savedBooking.data?.booking_status !== 'confirmed' ||
-        savedInstallment.data?.status !== 'paid') {
+        !savedPayment.data || !savedBooking.data || !savedInstallment.data ||
+        savedPayment.data.payment_status !== 'completed' ||
+        savedPayment.data.provider_transaction_id !== capture.id ||
+        !['confirmed', 'partially_paid'].includes(savedBooking.data.booking_status) ||
+        savedInstallment.data.status !== 'paid') {
       console.error('[paypal-payment]', JSON.stringify({ traceId, stage: 'database_readback_failed', paymentId: payment.id, bookingId: payment.booking_id }));
       return NextResponse.json({ error: 'PayPal received the payment, but the saved booking could not yet be verified. Do not pay again; retry payment verification.' }, { status: 503 });
     }
@@ -158,6 +160,7 @@ export async function POST(req: NextRequest) {
       amountCents: paidCents,
       transactionReference: capture.id,
       paymentMethod: 'PayPal',
+      paymentId: payment.id,
     });
     if (!emailResult.success) console.error('[capture-paypal-order] Payment succeeded, but confirmation email failed:', emailResult.error);
 

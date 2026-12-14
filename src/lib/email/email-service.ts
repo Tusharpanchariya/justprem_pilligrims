@@ -11,7 +11,14 @@ export type EmailType =
   | 'failed_payment_notification'
   | 'overdue_payment_notification'
   | 'final_payment_confirmation'
+  | 'final_slot_confirmation'
   | 'cancellation_or_refund_notification';
+
+export interface EmailAttachment {
+  filename: string;
+  /** Base64-encoded file content */
+  content: string;
+}
 
 export interface EmailPayload {
   to: string;
@@ -22,14 +29,18 @@ export interface EmailPayload {
   departureDate?: string;
   amountFormatted?: string;
   totalFormatted?: string;
+  paidToDateFormatted?: string;
   remainingBalanceFormatted?: string;
   installmentNumber?: number;
   dueDateFormatted?: string;
   paymentMethod?: string;
   transactionReference?: string;
+  invoiceNumber?: string;
   reason?: string;
   agreementReference?: string;
   customMessage?: string;
+  idempotencySuffix?: string;
+  attachments?: EmailAttachment[];
   wiseInstructions?: {
     accountName: string;
     iban: string;
@@ -117,11 +128,14 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
 
     case 'initial_payment_confirmation':
       subject = `Deposit Received: ${retreatTitle} (${bookingReference})`;
-      headline = 'Your Reservation is Confirmed';
-      intro = `Dear ${customerName}, we have received your booking deposit of ${amountFormatted} via ${paymentMethod}. Your place is officially reserved.`;
+      headline = 'Initial Deposit Received';
+      intro = `Dear ${customerName}, we have received your initial booking deposit of ${amountFormatted} via ${paymentMethod}. Your place is reserved while your instalment schedule remains active.`;
       detailsRows = [
         ['Booking Reference', bookingReference],
+        ...(payload.invoiceNumber ? [['Invoice Number', payload.invoiceNumber]] as Array<[string, string]> : []),
         ['Deposit Paid', amountFormatted],
+        ...(totalFormatted ? [['Total Retreat Price', totalFormatted]] as Array<[string, string]> : []),
+        ...(payload.paidToDateFormatted ? [['Total Paid to Date', payload.paidToDateFormatted]] as Array<[string, string]> : []),
         ['Payment Method', paymentMethod],
         ...(transactionReference ? [['Transaction ID', transactionReference]] as Array<[string, string]> : []),
         ...(remainingBalanceFormatted ? [['Remaining Balance', remainingBalanceFormatted]] as Array<[string, string]> : []),
@@ -130,28 +144,29 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
       break;
 
     case 'installment_plan_confirmation':
-      subject = `installment Plan Schedule: ${retreatTitle} (${bookingReference})`;
+      subject = `Instalment Plan Schedule: ${retreatTitle} (${bookingReference})`;
       headline = 'Your Scheduled Payment Plan';
-      intro = `Dear ${customerName}, your flexible installment payment plan has been confirmed. Below is your payment schedule.`;
+      intro = `Dear ${customerName}, your flexible instalment payment plan has been recorded. Below is your payment schedule.`;
       detailsRows = [
         ['Booking Reference', bookingReference],
         ['Total Investment', totalFormatted || '—'],
-        ['Initial Deposit Paid', amountFormatted || '—'],
+        ['Initial Deposit Due', amountFormatted || '—'],
         ['Remaining Balance', remainingBalanceFormatted || '—'],
         ['Next Payment Due', dueDateFormatted || '28 February 2027'],
       ];
       break;
 
     case 'upcoming_installment_reminder':
-      subject = `Upcoming installment Reminder: ${retreatTitle} (${bookingReference})`;
+      subject = `Upcoming Instalment Reminder: ${retreatTitle} (${bookingReference})`;
       headline = 'Upcoming Payment Reminder';
-      intro = `Dear ${customerName}, this is a gentle reminder that installment ${installmentNumber || 2} of ${amountFormatted} is due on ${dueDateFormatted}.`;
+      intro = `Dear ${customerName}, this is a gentle reminder that Instalment ${installmentNumber || 2} of ${amountFormatted} is due on ${dueDateFormatted}.`;
       detailsRows = [
         ['Booking Reference', bookingReference],
-        ['installment Number', `installment ${installmentNumber || 2}`],
+        ['Instalment Number', `Instalment ${installmentNumber || 2}`],
         ['Amount Due', amountFormatted],
         ['Due Date', dueDateFormatted],
-        ['Outstanding Balance', remainingBalanceFormatted],
+        ...(payload.paidToDateFormatted ? [['Amount Already Paid', payload.paidToDateFormatted]] as Array<[string, string]> : []),
+        ['Remaining Balance', remainingBalanceFormatted],
         ...(payload.paymentMethod === 'Wise bank transfer' && payload.wiseInstructions ? [
           ['Transfer Reference', payload.wiseInstructions.reference],
           ['Account Name', payload.wiseInstructions.accountName],
@@ -163,24 +178,28 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
 
     case 'installment_due_reminder':
       subject = `Payment Due Today: ${retreatTitle} (${bookingReference})`;
-      headline = 'installment Payment Due';
-      intro = `Dear ${customerName}, installment ${installmentNumber || 2} of ${amountFormatted} is due today (${dueDateFormatted}). You can settle this payment easily online.`;
+      headline = 'Instalment Payment Due Today';
+      intro = `Dear ${customerName}, Instalment ${installmentNumber || 2} of ${amountFormatted} is due today (${dueDateFormatted}). You can settle this payment online via PayPal or Wise.`;
       detailsRows = [
         ['Booking Reference', bookingReference],
+        ['Instalment Number', `Instalment ${installmentNumber || 2}`],
         ['Amount Due Today', amountFormatted],
         ['Due Date', dueDateFormatted],
+        ...(payload.paidToDateFormatted ? [['Amount Already Paid', payload.paidToDateFormatted]] as Array<[string, string]> : []),
         ['Remaining Balance', remainingBalanceFormatted],
       ];
       break;
 
     case 'subsequent_payment_confirmation':
-      subject = `Payment Confirmed: installment ${installmentNumber} Received (${bookingReference})`;
-      headline = 'installment Payment Confirmed';
-      intro = `Dear ${customerName}, thank you. We have successfully received your payment of ${amountFormatted} for installment ${installmentNumber}.`;
+      subject = `Payment Confirmed: Instalment ${installmentNumber} Received (${bookingReference})`;
+      headline = 'Instalment Payment Confirmed';
+      intro = `Dear ${customerName}, thank you. We have successfully received your payment of ${amountFormatted} for Instalment ${installmentNumber} via ${paymentMethod}.`;
       detailsRows = [
         ['Booking Reference', bookingReference],
-        ['installment Paid', `installment ${installmentNumber}`],
-        ['Amount Received', amountFormatted],
+        ...(payload.invoiceNumber ? [['Invoice Number', payload.invoiceNumber]] as Array<[string, string]> : []),
+        ['Instalment Paid', `Instalment ${installmentNumber}`],
+        ['Amount Paid', amountFormatted],
+        ...(payload.paidToDateFormatted ? [['Total Paid to Date', payload.paidToDateFormatted]] as Array<[string, string]> : []),
         ['Payment Method', paymentMethod],
         ...(transactionReference ? [['Transaction ID', transactionReference]] as Array<[string, string]> : []),
         ['Remaining Balance', remainingBalanceFormatted],
@@ -201,28 +220,50 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
 
     case 'overdue_payment_notification':
       subject = `Overdue Payment Notice: ${retreatTitle} (${bookingReference})`;
-      headline = 'Overdue installment Notice';
-      intro = `Dear ${customerName}, installment ${installmentNumber} of ${amountFormatted} was due on ${dueDateFormatted} and is currently overdue.`;
+      headline = 'Overdue Instalment Notice';
+      intro = `Dear ${customerName}, Instalment ${installmentNumber} of ${amountFormatted} was due on ${dueDateFormatted} and is currently overdue.`;
       detailsRows = [
         ['Booking Reference', bookingReference],
-        ['Overdue installment', `installment ${installmentNumber}`],
+        ['Overdue Instalment', `Instalment ${installmentNumber}`],
         ['Amount Due', amountFormatted],
         ['Original Due Date', dueDateFormatted],
+        ...(payload.paidToDateFormatted ? [['Amount Already Paid', payload.paidToDateFormatted]] as Array<[string, string]> : []),
+        ...(remainingBalanceFormatted ? [['Remaining Balance', remainingBalanceFormatted]] as Array<[string, string]> : []),
       ];
-      closingNote = 'To protect your reserved spot, please settle the outstanding balance promptly.';
+      closingNote = 'To protect your reserved spot, please settle the outstanding balance promptly via your booking portal.';
       break;
 
     case 'final_payment_confirmation':
-      subject = `Fully Paid: ${retreatTitle} (${bookingReference})`;
-      headline = 'Your Pilgrimage is Fully Paid';
-      intro = `Dear ${customerName}, congratulations! All installmentsfor your journey have been received in full. Your booking is completely settled.`;
+      subject = `Final Payment Received & Invoice: ${retreatTitle} (${bookingReference})`;
+      headline = 'Final Payment Received';
+      intro = `Dear ${customerName}, congratulations! Your payment of ${amountFormatted} via ${paymentMethod} has been verified, and your pilgrimage balance is now €0.`;
       detailsRows = [
         ['Booking Reference', bookingReference],
-        ['Total Paid', totalFormatted],
-        ['Outstanding Balance', '€0.00 (Fully Paid)'],
+        ...(payload.invoiceNumber ? [['Invoice Number', payload.invoiceNumber]] as Array<[string, string]> : []),
+        ['Final Payment Amount', amountFormatted],
+        ['Total Retreat Investment', totalFormatted],
+        ['Payment Method', paymentMethod],
+        ...(transactionReference ? [['Transaction ID', transactionReference]] as Array<[string, string]> : []),
+        ['Outstanding Balance', '€0 (Fully Paid)'],
         ['Departure Date', payload.departureDate || '24 April 2027'],
       ];
-      closingNote = 'We look forward to welcoming you to the Heart of the Himalayas. Our team will be in touch with detailed preparation guides.';
+      closingNote = 'Your official retreat slot confirmation is being sent in a separate confirmation email.';
+      break;
+
+    case 'final_slot_confirmation':
+      subject = `Official Retreat Slot Confirmed: ${retreatTitle} (${bookingReference})`;
+      headline = 'Your Retreat Slot is Officially Confirmed';
+      intro = `Dear ${customerName}, with your full retreat investment verified in full, we are delighted to officially confirm your dedicated place on ${retreatTitle}.`;
+      detailsRows = [
+        ['Booking Reference', bookingReference],
+        ['Participant', customerName],
+        ['Retreat', retreatTitle],
+        ['Departure Date', payload.departureDate || '24 April 2027'],
+        ['Total Paid', totalFormatted],
+        ['Slot Status', 'Confirmed & Fully Paid'],
+        ...(transactionReference ? [['Final Transaction Ref', transactionReference]] as Array<[string, string]> : []),
+      ];
+      closingNote = 'We look forward to welcoming you to the Heart of the Himalayas. Detailed arrival & preparation guides will follow ahead of departure.';
       break;
 
     case 'cancellation_or_refund_notification':
@@ -343,8 +384,10 @@ Questions? Email: ${SUPPORT_EMAIL}
  * Dispatches transactional email, with idempotency guards and audit recording.
  */
 export async function sendTransactionalEmail(payload: EmailPayload): Promise<EmailSendResult> {
-  const { to, bookingReference, type, installmentNumber = 0 } = payload;
-  const idempotencyKey = `booking/${bookingReference}/${type}/${installmentNumber}`;
+  const { to, bookingReference, type, installmentNumber = 0, idempotencySuffix, attachments } = payload;
+  const idempotencyKey = idempotencySuffix
+    ? `booking/${bookingReference}/${type}/${installmentNumber}/${idempotencySuffix}`
+    : `booking/${bookingReference}/${type}/${installmentNumber}`;
 
   try {
     // 1. Duplicate check via payment_audit_logs to prevent duplicate sends
@@ -376,7 +419,14 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<Ema
         'Content-Type': 'application/json',
         'Idempotency-Key': idempotencyKey,
       },
-      body: JSON.stringify({ from: fromEmail, to: [to], subject, html, text }),
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [to],
+        subject,
+        html,
+        text,
+        ...(attachments && attachments.length > 0 ? { attachments } : {}),
+      }),
       cache: 'no-store',
     });
     if (!res.ok) {
