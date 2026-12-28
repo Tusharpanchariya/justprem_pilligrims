@@ -67,7 +67,10 @@ export async function GET(req: NextRequest) {
 
     const instList = installments || [];
     const totalBookingCents = Number(plan?.total_amount_cents ?? booking.total_price_cents ?? 0);
-    const remainingBalanceCents = Math.max(0, Number(plan?.outstanding_amount_cents ?? totalBookingCents));
+    // Counted from the instalments, because older bookings were saved with the deposit already taken off.
+    const remainingBalanceCents = instList.length
+      ? instList.reduce((sum, i) => sum + (i.status === 'paid' ? 0 : Number(i.amount_cents)), 0)
+      : totalBookingCents;
     const totalPaidCents = Math.max(0, totalBookingCents - remainingBalanceCents);
     const paidInstallments = instList.filter((i) => i.status === 'paid').length;
     const totalInstallments = instList.length;
@@ -100,7 +103,7 @@ export async function GET(req: NextRequest) {
         planType: plan.plan_type,
         totalAmountCents: plan.total_amount_cents,
         initialPaymentCents: plan.initial_payment_cents,
-        outstandingAmountCents: plan.outstanding_amount_cents,
+        outstandingAmountCents: remainingBalanceCents,
         status: plan.status,
         currency: plan.currency,
       } : null,
