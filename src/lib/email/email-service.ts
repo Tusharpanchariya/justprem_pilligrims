@@ -79,9 +79,20 @@ function escapeHtml(value: string): string {
   })[char] || char);
 }
 
-/**
- * Builds the luxury HTML email template matching JustPrem's visual design.
- */
+/** The logo and photo live on the main website. */
+const IMAGES = 'https://www.justprem.in/email';
+const WHATSAPP = '+91 87662 86312';
+const FONT = "font-family: Urbanist, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;";
+const SERIF = "font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;";
+
+/** 2027-04-24 becomes 24 April 2027. Anything else stays as it is. */
+function niceDate(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(`${value}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : value;
+}
+
+/** Builds one email in the look of the JustPrem website. */
 export function buildEmailHtml(payload: EmailPayload): { subject: string; html: string; text: string } {
   const {
     customerName,
@@ -90,278 +101,265 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
     retreatTitle = 'Heart of the Himalayas – Nepal Retreat',
     amountFormatted = '',
     totalFormatted = '',
+    paidToDateFormatted = '',
     remainingBalanceFormatted = '',
     installmentNumber,
-    dueDateFormatted = '',
     paymentMethod = 'PayPal',
     transactionReference = '',
+    invoiceNumber = '',
     reason = '',
     agreementReference = '',
+    wiseInstructions: wise,
   } = payload;
+  const dueDate = niceDate(payload.dueDateFormatted || '');
+  const departure = niceDate(payload.departureDate || '2027-04-24');
+  const instalment = `Payment ${installmentNumber || 2}`;
 
   const myBookingUrl = `${BASE_URL}/my-booking?ref=${encodeURIComponent(bookingReference)}&email=${encodeURIComponent(payload.to)}`;
 
   let subject = '';
   let headline = '';
   let intro = '';
-  let detailsRows: Array<[string, string]> = [];
-  let closingNote = 'We are honoured to accompany you on this sacred journey.';
+  /** The one amount that matters in this email. */
+  let amountLabel = '';
+  let button = 'View my booking';
+  let closingNote = '';
+  let rows: Array<[string, string]> = [];
+  const wiseRows: Array<[string, string]> = [
+    ['Account name', wise?.accountName || ''],
+    ['IBAN', wise?.iban || ''],
+    ['BIC / SWIFT', wise?.bic || ''],
+    ['Payment reference', wise?.reference || ''],
+  ];
 
   switch (type) {
     case 'registration_confirmation':
-      subject = `Registration Confirmed: ${retreatTitle} (${bookingReference})`;
-      headline = 'Welcome to Your Pilgrimage';
-      intro = `Dear ${customerName}, your registration for ${retreatTitle} has been recorded. Please complete your initial payment to secure your reservation.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ['Retreat', retreatTitle],
-        ['Total Retreat Investment', totalFormatted || '—'],
-      ];
+      subject = `Your booking is saved: ${retreatTitle} (${bookingReference})`;
+      headline = 'Your booking is saved';
+      intro = `thank you for choosing to travel with us. Your booking for ${retreatTitle} is saved. Please make your first payment to secure your place.`;
+      amountLabel = 'To pay now';
+      button = 'Pay or view my booking';
+      rows = [['Retreat', retreatTitle], ['Departure', departure], ['Total price', totalFormatted]];
+      closingNote = 'Already paid? Then you can ignore this request. Your payment confirmation comes in a separate email.';
       break;
 
     case 'wise_payment_instructions':
-      subject = `Wise transfer instructions: ${bookingReference}`;
-      headline = 'Complete Your Booking Payment';
-      intro = `Dear ${customerName}, your booking is saved. Please transfer ${amountFormatted} using the exact reference below. We will email you again after our team verifies the transfer.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ['Amount to Transfer', amountFormatted],
-        ['Account Name', payload.wiseInstructions?.accountName || 'VITTHAL PREM TRAVELS LLP'],
-        ['IBAN', payload.wiseInstructions?.iban || ''],
-        ['BIC / SWIFT', payload.wiseInstructions?.bic || ''],
-        ['Payment Reference', payload.wiseInstructions?.reference || bookingReference],
-        ['Payment Method', 'Wise bank transfer'],
-        ...(remainingBalanceFormatted ? [['Remaining Retreat Balance', remainingBalanceFormatted]] as Array<[string, string]> : []),
-        ...(dueDateFormatted ? [['Next Installment Due', dueDateFormatted]] as Array<[string, string]> : []),
-      ];
-      closingNote = 'Your place is reserved once the required first payment has been verified.';
+      subject = `Pay with Wise: ${bookingReference}`;
+      headline = 'Complete your payment with Wise';
+      intro = 'your booking is saved. Please send the amount below with Wise and use the payment reference exactly as shown.';
+      amountLabel = 'Send with Wise';
+      rows = [...wiseRows, ['Due date', dueDate], ['Still to pay in total', remainingBalanceFormatted]];
+      closingNote = 'Our team checks each payment by hand, usually within 1 to 2 business days. We will email you as soon as yours has arrived.';
       break;
 
     case 'initial_payment_confirmation':
-      subject = `Deposit Received: ${retreatTitle} (${bookingReference})`;
-      headline = 'Initial Deposit Received';
-      intro = `Dear ${customerName}, we have received your initial booking deposit of ${amountFormatted} via ${paymentMethod}. Your place is reserved while your instalment schedule remains active.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ...(payload.invoiceNumber ? [['Invoice Number', payload.invoiceNumber]] as Array<[string, string]> : []),
-        ['Deposit Paid', amountFormatted],
-        ...(totalFormatted ? [['Total Retreat Price', totalFormatted]] as Array<[string, string]> : []),
-        ...(payload.paidToDateFormatted ? [['Total Paid to Date', payload.paidToDateFormatted]] as Array<[string, string]> : []),
-        ['Payment Method', paymentMethod],
-        ...(transactionReference ? [['Transaction ID', transactionReference]] as Array<[string, string]> : []),
-        ...(remainingBalanceFormatted ? [['Remaining Balance', remainingBalanceFormatted]] as Array<[string, string]> : []),
-        ...(agreementReference ? [['Signed Agreement Ref', agreementReference]] as Array<[string, string]> : []),
+      subject = `Payment received: ${retreatTitle} (${bookingReference})`;
+      headline = 'Your first payment has arrived';
+      intro = 'thank you. We have received your first payment, and your place is reserved while your payment plan continues.';
+      amountLabel = 'Received';
+      rows = [
+        ['Paid with', paymentMethod],
+        ['Transaction', transactionReference],
+        ['Invoice', invoiceNumber],
+        ['Total price', totalFormatted],
+        ['Paid so far', paidToDateFormatted],
+        ['Still to pay', remainingBalanceFormatted],
+        ['Signed agreement', agreementReference],
       ];
       break;
 
     case 'installment_plan_confirmation':
-      subject = `Instalment Plan Schedule: ${retreatTitle} (${bookingReference})`;
-      headline = 'Your Scheduled Payment Plan';
-      intro = `Dear ${customerName}, your flexible instalment payment plan has been recorded. Below is your payment schedule.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ['Total Investment', totalFormatted || '—'],
-        ['Initial Deposit Due', amountFormatted || '—'],
-        ['Remaining Balance', remainingBalanceFormatted || '—'],
-        ['Next Payment Due', dueDateFormatted || '28 February 2027'],
-      ];
+      subject = `Your payment plan: ${retreatTitle} (${bookingReference})`;
+      headline = 'Your payment plan';
+      intro = 'your payment plan is saved. Here is what is due and when. We will remind you by email before each payment.';
+      amountLabel = 'First payment';
+      button = 'Pay or view my booking';
+      rows = [['Total price', totalFormatted], ['Left after the first payment', remainingBalanceFormatted], ['Second payment due', dueDate || '28 February 2027']];
       break;
 
     case 'upcoming_installment_reminder':
-      subject = `Upcoming Instalment Reminder: ${retreatTitle} (${bookingReference})`;
-      headline = 'Upcoming Payment Reminder';
-      intro = `Dear ${customerName}, this is a gentle reminder that Instalment ${installmentNumber || 2} of ${amountFormatted} is due on ${dueDateFormatted}.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ['Instalment Number', `Instalment ${installmentNumber || 2}`],
-        ['Amount Due', amountFormatted],
-        ['Due Date', dueDateFormatted],
-        ...(payload.paidToDateFormatted ? [['Amount Already Paid', payload.paidToDateFormatted]] as Array<[string, string]> : []),
-        ['Remaining Balance', remainingBalanceFormatted],
-        ...(payload.paymentMethod === 'Wise bank transfer' && payload.wiseInstructions ? [
-          ['Transfer Reference', payload.wiseInstructions.reference],
-          ['Account Name', payload.wiseInstructions.accountName],
-          ['IBAN', payload.wiseInstructions.iban],
-          ['BIC / SWIFT', payload.wiseInstructions.bic],
-        ] as Array<[string, string]> : []),
+      subject = `Payment reminder: ${retreatTitle} (${bookingReference})`;
+      headline = 'Your next payment is coming up';
+      intro = `a gentle reminder that ${instalment.toLowerCase()} for your retreat is due on ${dueDate}.`;
+      amountLabel = `Due on ${dueDate}`;
+      button = 'Pay now';
+      rows = [
+        ['Instalment', instalment],
+        ['Paid so far', paidToDateFormatted],
+        ['Still to pay', remainingBalanceFormatted],
+        ...(wise ? wiseRows : []),
       ];
       break;
 
     case 'installment_due_reminder':
-      subject = `Payment Due Today: ${retreatTitle} (${bookingReference})`;
-      headline = 'Instalment Payment Due Today';
-      intro = `Dear ${customerName}, Instalment ${installmentNumber || 2} of ${amountFormatted} is due today (${dueDateFormatted}). You can settle this payment online via PayPal or Wise.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ['Instalment Number', `Instalment ${installmentNumber || 2}`],
-        ['Amount Due Today', amountFormatted],
-        ['Due Date', dueDateFormatted],
-        ...(payload.paidToDateFormatted ? [['Amount Already Paid', payload.paidToDateFormatted]] as Array<[string, string]> : []),
-        ['Remaining Balance', remainingBalanceFormatted],
-      ];
+      subject = `Payment due today: ${retreatTitle} (${bookingReference})`;
+      headline = 'Your payment is due today';
+      intro = `${instalment.toLowerCase()} for your retreat is due today. You can pay with PayPal or Wise.`;
+      amountLabel = 'Due today';
+      button = 'Pay now';
+      rows = [['Instalment', instalment], ['Due date', dueDate], ['Paid so far', paidToDateFormatted], ['Still to pay', remainingBalanceFormatted]];
       break;
 
     case 'subsequent_payment_confirmation':
-      subject = `Payment Confirmed: Instalment ${installmentNumber} Received (${bookingReference})`;
-      headline = 'Instalment Payment Confirmed';
-      intro = `Dear ${customerName}, thank you. We have successfully received your payment of ${amountFormatted} for Instalment ${installmentNumber} via ${paymentMethod}.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ...(payload.invoiceNumber ? [['Invoice Number', payload.invoiceNumber]] as Array<[string, string]> : []),
-        ['Instalment Paid', `Instalment ${installmentNumber}`],
-        ['Amount Paid', amountFormatted],
-        ...(payload.paidToDateFormatted ? [['Total Paid to Date', payload.paidToDateFormatted]] as Array<[string, string]> : []),
-        ['Payment Method', paymentMethod],
-        ...(transactionReference ? [['Transaction ID', transactionReference]] as Array<[string, string]> : []),
-        ['Remaining Balance', remainingBalanceFormatted],
+      subject = `Payment received: ${instalment} (${bookingReference})`;
+      headline = 'Your payment has arrived';
+      intro = `thank you. We have received ${instalment.toLowerCase()} for your retreat.`;
+      amountLabel = 'Received';
+      rows = [
+        ['Instalment', instalment],
+        ['Paid with', paymentMethod],
+        ['Transaction', transactionReference],
+        ['Invoice', invoiceNumber],
+        ['Paid so far', paidToDateFormatted],
+        ['Still to pay', remainingBalanceFormatted],
       ];
       break;
 
     case 'failed_payment_notification':
-      subject = `Action Required: Payment Attempt Not Completed (${bookingReference})`;
-      headline = 'Payment Attempt Unsuccessful';
-      intro = `Dear ${customerName}, a payment attempt of ${amountFormatted} for booking ${bookingReference} could not be completed.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ['Attempted Amount', amountFormatted],
-        ['Reason', reason || 'The payment was not confirmed by the payment provider.'],
-      ];
-      closingNote = 'Please log into your booking portal to retry, or contact us if you need assistance.';
+      subject = `Your payment did not go through (${bookingReference})`;
+      headline = 'Your payment did not go through';
+      intro = 'your last payment could not be completed. Your booking is still saved, and you can try again.';
+      amountLabel = 'Not completed';
+      button = 'Try again';
+      rows = [['Reason', reason || 'The payment provider did not confirm the payment.']];
       break;
 
     case 'overdue_payment_notification':
-      subject = `Overdue Payment Notice: ${retreatTitle} (${bookingReference})`;
-      headline = 'Overdue Instalment Notice';
-      intro = `Dear ${customerName}, Instalment ${installmentNumber} of ${amountFormatted} was due on ${dueDateFormatted} and is currently overdue.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ['Overdue Instalment', `Instalment ${installmentNumber}`],
-        ['Amount Due', amountFormatted],
-        ['Original Due Date', dueDateFormatted],
-        ...(payload.paidToDateFormatted ? [['Amount Already Paid', payload.paidToDateFormatted]] as Array<[string, string]> : []),
-        ...(remainingBalanceFormatted ? [['Remaining Balance', remainingBalanceFormatted]] as Array<[string, string]> : []),
-      ];
-      closingNote = 'To protect your reserved spot, please settle the outstanding balance promptly via your booking portal.';
+      subject = `Payment overdue: ${retreatTitle} (${bookingReference})`;
+      headline = 'Your payment is overdue';
+      intro = `${instalment.toLowerCase()} for your retreat was due on ${dueDate}, and we have not received it yet.`;
+      amountLabel = 'Overdue';
+      button = 'Pay now';
+      rows = [['Instalment', instalment], ['Was due on', dueDate], ['Paid so far', paidToDateFormatted], ['Still to pay', remainingBalanceFormatted]];
+      closingNote = 'To keep your place, please pay soon, or write to us if you need help. If you have just paid, thank you, and please ignore this email.';
       break;
 
     case 'final_payment_confirmation':
-      subject = `Final Payment Received & Invoice: ${retreatTitle} (${bookingReference})`;
-      headline = 'Final Payment Received';
-      intro = `Dear ${customerName}, congratulations! Your payment of ${amountFormatted} via ${paymentMethod} has been verified, and your pilgrimage balance is now €0.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ...(payload.invoiceNumber ? [['Invoice Number', payload.invoiceNumber]] as Array<[string, string]> : []),
-        ['Final Payment Amount', amountFormatted],
-        ['Total Retreat Investment', totalFormatted],
-        ['Payment Method', paymentMethod],
-        ...(transactionReference ? [['Transaction ID', transactionReference]] as Array<[string, string]> : []),
-        ['Outstanding Balance', '€0 (Fully Paid)'],
-        ['Departure Date', payload.departureDate || '24 April 2027'],
+      subject = `Paid in full: ${retreatTitle} (${bookingReference})`;
+      headline = 'Your retreat is paid in full';
+      intro = 'thank you. We have received your payment, and there is nothing left to pay.';
+      amountLabel = 'Received';
+      rows = [
+        ['Paid with', paymentMethod],
+        ['Transaction', transactionReference],
+        ['Invoice', invoiceNumber],
+        ['Total price', totalFormatted],
+        ['Still to pay', '€0'],
+        ['Departure', departure],
       ];
-      closingNote = 'Your official retreat slot confirmation is being sent in a separate confirmation email.';
+      closingNote = 'The official confirmation of your place comes in a separate email.';
       break;
 
     case 'final_slot_confirmation':
-      subject = `Official Retreat Slot Confirmed: ${retreatTitle} (${bookingReference})`;
-      headline = 'Your Retreat Slot is Officially Confirmed';
-      intro = `Dear ${customerName}, with your full retreat investment verified in full, we are delighted to officially confirm your dedicated place on ${retreatTitle}.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ['Participant', customerName],
-        ['Retreat', retreatTitle],
-        ['Departure Date', payload.departureDate || '24 April 2027'],
-        ['Total Paid', totalFormatted],
-        ['Slot Status', 'Confirmed & Fully Paid'],
-        ...(transactionReference ? [['Final Transaction Ref', transactionReference]] as Array<[string, string]> : []),
-      ];
-      closingNote = 'We look forward to welcoming you to the Heart of the Himalayas. Detailed arrival & preparation guides will follow ahead of departure.';
+      subject = `Your place is confirmed: ${retreatTitle} (${bookingReference})`;
+      headline = 'Your place is confirmed';
+      intro = `everything is paid, and your place on ${retreatTitle} is confirmed. We look forward to walking and singing with you.`;
+      rows = [['Traveller', customerName], ['Retreat', retreatTitle], ['Departure', departure], ['Total paid', totalFormatted], ['Last transaction', transactionReference]];
+      closingNote = 'We will send you arrival and packing details before departure.';
       break;
 
     case 'cancellation_or_refund_notification':
-      subject = `Booking Update: Cancellation / Refund (${bookingReference})`;
-      headline = 'Booking Status Update';
-      intro = `Dear ${customerName}, this email confirms the update regarding your booking cancellation or refund request.`;
-      detailsRows = [
-        ['Booking Reference', bookingReference],
-        ...(amountFormatted ? [['Refund Amount', amountFormatted]] as Array<[string, string]> : []),
-        ...(reason ? [['Details', reason]] as Array<[string, string]> : []),
-      ];
-      closingNote = 'If you have questions regarding this notice, our team is at your disposal.';
+      subject = `Update on your booking (${bookingReference})`;
+      headline = 'An update on your booking';
+      intro = 'here is the latest on your cancellation or refund request.';
+      amountLabel = 'Refund';
+      rows = [['Details', reason]];
       break;
   }
 
-  const detailsHtml = detailsRows
+  const details: Array<[string, string]> = [['Booking reference', bookingReference], ...rows.filter(([, value]) => value)];
+  const amount = amountLabel && amountFormatted;
+  if (payload.attachments?.length) closingNote = `Your invoice is attached. ${closingNote}`.trim();
+
+  const detailsHtml = details
     .map(
-      ([label, val]) => `
-      <tr>
-        <td style="padding: 10px 14px; border-bottom: 1px solid rgba(230,220,200,0.12); font-size: 13px; color: #a8a69d; text-transform: uppercase; letter-spacing: 0.05em; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-          ${escapeHtml(label)}
-        </td>
-        <td style="padding: 10px 14px; border-bottom: 1px solid rgba(230,220,200,0.12); font-size: 14px; color: #F1EEE7; font-weight: 500; text-align: right; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-          ${escapeHtml(val)}
-        </td>
-      </tr>`
+      ([label, value], index) => `
+                <tr>
+                  <td valign="top" style="padding: 13px 12px 13px 0; ${index ? 'border-top: 1px solid #e8dcd1;' : ''} font-size: 15px; line-height: 1.4; color: #7d5136; ${FONT}">${escapeHtml(label)}</td>
+                  <td valign="top" align="right" style="padding: 13px 0; ${index ? 'border-top: 1px solid #e8dcd1;' : ''} font-size: 15px; line-height: 1.4; font-weight: 600; color: #2b1d19; word-break: break-word; ${FONT}">${escapeHtml(value)}</td>
+                </tr>`
     )
     .join('');
+  // The last word leans, as in the headings of the website.
+  const headlineHtml = escapeHtml(headline).replace(/\S+$/, (word) => `<em style="color: #9c4310;">${word}</em>`);
 
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
   <title>${escapeHtml(subject)}</title>
+  <style>@media (max-width: 480px) { .pad { padding-left: 22px !important; padding-right: 22px !important; } .big { font-size: 32px !important; } }</style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #0b0b0d; color: #F1EEE7; font-family: Georgia, 'Times New Roman', serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #0b0b0d; padding: 36px 16px;">
+<body style="margin: 0; padding: 0; background-color: #f3ece5;">
+  <div style="display: none; max-height: 0; overflow: hidden;">${escapeHtml(amount ? `${amountLabel}: ${amountFormatted}. ` : '')}Booking ${escapeHtml(bookingReference)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3ece5" style="background-color: #f3ece5;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" style="max-width: 580px; background-color: #141416; border: 1px solid rgba(230,220,200,0.2); box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-          <!-- Header -->
+      <td align="center" style="padding: 28px 12px 36px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fffdfa" style="max-width: 600px; background-color: #fffdfa; border-radius: 24px; overflow: hidden;">
           <tr>
-            <td style="padding: 36px 36px 20px 36px; text-align: center; border-bottom: 1px solid rgba(230,220,200,0.12);">
-              <p style="margin: 0 0 6px 0; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3em; color: #DFC498; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                ${escapeHtml(BRAND_NAME)}
-              </p>
-              <h1 style="margin: 0; font-size: 26px; font-weight: 300; color: #F1EEE7; letter-spacing: -0.01em;">
-                ${escapeHtml(headline)}
-              </h1>
+            <td align="center" style="padding: 30px 24px 24px;">
+              <a href="https://www.justprem.in" style="text-decoration: none; color: #3d7a48; font-size: 24px; ${SERIF}"><img src="${IMAGES}/logo.png" width="132" alt="Just Prem" style="display: block; width: 132px; height: auto; border: 0;"></a>
             </td>
           </tr>
-
-          <!-- Body -->
           <tr>
-            <td style="padding: 32px 36px;">
-              <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.65; color: #cfccc2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                ${escapeHtml(intro)}
-              </p>
-
-              <!-- Transaction Summary Table -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #101012; border: 1px solid rgba(230,220,200,0.15); margin: 0 0 28px 0;">
-                ${detailsHtml}
+            <td><img src="${IMAGES}/himalaya.jpg" width="600" alt="" style="display: block; width: 100%; height: auto; border: 0;"></td>
+          </tr>
+          <tr>
+            <td class="pad" style="padding: 36px 44px 8px;">
+              <h1 class="big" style="margin: 0 0 16px; font-size: 38px; line-height: 1.12; font-weight: 400; color: #2b1d19; ${SERIF}">${headlineHtml}</h1>
+              <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #4f423c; ${FONT}">Dear ${escapeHtml(customerName)}, ${escapeHtml(intro)}</p>
+            </td>
+          </tr>${amount ? `
+          <tr>
+            <td class="pad" style="padding: 22px 44px 0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef2e8" style="background-color: #eef2e8; border-radius: 18px;">
+                <tr>
+                  <td style="padding: 18px 24px 20px;">
+                    <p style="margin: 0 0 2px; font-size: 15px; color: #4d5f42; ${FONT}">${escapeHtml(amountLabel)}</p>
+                    <p style="margin: 0; font-size: 34px; line-height: 1.15; font-weight: 600; color: #2b1d19; ${FONT}">${escapeHtml(amountFormatted)}</p>
+                  </td>
+                </tr>
               </table>
-
-              <!-- CTA Button -->
-              <div style="text-align: center; margin: 32px 0 24px 0;">
-                <a href="${escapeHtml(myBookingUrl)}" style="display: inline-block; background-color: transparent; border: 1px solid #DFC498; color: #F1EEE7; padding: 13px 28px; text-decoration: none; font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-weight: 500;">
-                  Manage Your Booking &rarr;
-                </a>
-              </div>
-
-              <p style="margin: 28px 0 0 0; font-size: 13px; line-height: 1.6; color: #8e8c84; font-style: italic; text-align: center;">
-                &ldquo;${escapeHtml(closingNote)}&rdquo;
-              </p>
+            </td>
+          </tr>` : ''}
+          <tr>
+            <td class="pad" style="padding: 16px 44px 0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${detailsHtml}
+              </table>
             </td>
           </tr>
-
-          <!-- Footer -->
           <tr>
-            <td style="padding: 24px 36px; background-color: #0d0d0f; border-top: 1px solid rgba(230,220,200,0.1); text-align: center; font-size: 11px; color: #6e6d66; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-              <p style="margin: 0 0 6px 0;">
-                Questions regarding your journey? Contact us at <a href="mailto:${SUPPORT_EMAIL}" style="color: #DFC498; text-decoration: none;">${escapeHtml(SUPPORT_EMAIL)}</a>
-              </p>
-              <p style="margin: 0;">
-              &copy; ${new Date().getFullYear()} ${escapeHtml(BRAND_NAME)}. All rights reserved.
-              </p>
+            <td class="pad" style="padding: 26px 44px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td bgcolor="#2b1d19" style="background-color: #2b1d19; border-radius: 999px;">
+                    <a href="${escapeHtml(myBookingUrl)}" style="display: inline-block; padding: 15px 30px; font-size: 16px; font-weight: 600; color: #fffdfa; text-decoration: none; ${FONT}">${escapeHtml(button)}</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>${closingNote ? `
+          <tr>
+            <td class="pad" style="padding: 24px 44px 0;">
+              <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #6b5a51; ${FONT}">${escapeHtml(closingNote)}</p>
+            </td>
+          </tr>` : ''}
+          <tr>
+            <td class="pad" style="padding: 28px 44px 38px;">
+              <p style="margin: 0; font-size: 20px; line-height: 1.4; font-style: italic; color: #2b1d19; ${SERIF}">With love,<br>the JustPrem team</p>
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px;">
+          <tr>
+            <td align="center" style="padding: 24px 24px 0; font-size: 14px; line-height: 1.7; color: #6b5a51; ${FONT}">
+              Questions? Reply to this email, or write to us on
+              <a href="https://wa.me/${WHATSAPP.replace(/\D/g, '')}" style="color: #2b1d19;">WhatsApp ${escapeHtml(WHATSAPP)}</a><br>
+              <a href="mailto:${SUPPORT_EMAIL}" style="color: #2b1d19;">${escapeHtml(SUPPORT_EMAIL)}</a><br>
+              ${escapeHtml(BRAND_NAME)}
             </td>
           </tr>
         </table>
@@ -371,22 +369,15 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
 </body>
 </html>`;
 
-  const text = `
-${BRAND_NAME}
-${headline}
---------------------------------------------------
-${intro}
-
-${detailsRows.map(([l, v]) => `${l}: ${v}`).join('\n')}
-
-View and manage your booking online:
-${myBookingUrl}
-
-${closingNote}
-
-Questions? Email: ${SUPPORT_EMAIL}
-© ${new Date().getFullYear()} ${BRAND_NAME}
-`.trim();
+  const text = [
+    headline,
+    `Dear ${customerName}, ${intro}`,
+    [...(amount ? [[amountLabel, amountFormatted]] : []), ...details].map(([label, value]) => `${label}: ${value}`).join('\n'),
+    `${button}:\n${myBookingUrl}`,
+    closingNote,
+    'With love,\nthe JustPrem team',
+    `Questions? Reply to this email, write to ${SUPPORT_EMAIL} or WhatsApp ${WHATSAPP}\n${BRAND_NAME}`,
+  ].filter(Boolean).join('\n\n');
 
   return { subject, html, text };
 }
