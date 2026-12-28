@@ -86,12 +86,25 @@ export async function POST(req: NextRequest) {
       console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'paypal_capture_started', orderId }));
       response = await fetch(`${orderUrl}/capture`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          // Without this PayPal sends a short reply that leaves out the booking ID checked below.
+          Prefer: 'return=representation',
+        },
         body: '{}',
         cache: 'no-store',
       });
       captureData = await response.json();
-      if (!response.ok && captureData.name === 'ORDER_ALREADY_CAPTURED') {
+      const issue = response.ok ? '' : captureData.details?.[0]?.issue;
+      if (issue === 'INSTRUMENT_DECLINED') {
+        console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'paypal_capture_declined', orderId }));
+        return NextResponse.json({
+          code: 'PAYMENT_DECLINED',
+          error: 'Your card or bank declined this payment, so nothing was charged. Please try another way to pay.',
+        }, { status: 402 });
+      }
+      if (issue === 'ORDER_ALREADY_CAPTURED') {
         console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'paypal_capture_already_completed', orderId }));
         response = await fetch(orderUrl, {
           headers: { Authorization: `Bearer ${token}` },
@@ -106,8 +119,12 @@ export async function POST(req: NextRequest) {
     }
     const purchaseUnit = captureData.purchase_units?.[0];
     const capture = purchaseUnit?.payments?.captures?.[0];
+    if (capture?.status === 'PENDING') {
+      return NextResponse.json({ error: 'PayPal is still reviewing this payment. Please do not pay again.' }, { status: 409 });
+    }
+    const paidBookingId = purchaseUnit?.custom_id ?? capture?.custom_id;
     if (captureData.status !== 'COMPLETED' || capture?.status !== 'COMPLETED' ||
-        purchaseUnit?.custom_id !== payment.booking_id || purchaseUnit?.reference_id !== payment.installment_id ||
+        paidBookingId !== payment.booking_id || purchaseUnit?.reference_id !== payment.installment_id ||
         capture.amount?.currency_code !== payment.currency) {
       return NextResponse.json({ error: 'PayPal payment details did not match this booking.' }, { status: 409 });
     }
