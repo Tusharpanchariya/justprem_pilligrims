@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
-import { timingSafeEqual } from 'node:crypto';
+import { adminName } from '@/lib/admin-auth';
 import { sendPaymentConfirmationEmail } from '@/lib/email/payment-confirmations';
 
 export const dynamic = 'force-dynamic';
@@ -10,14 +10,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { bookingId, installmentId, transferReference, amountCents, notes } = body;
 
-    // Validate admin key
-    const adminSecret = process.env.ADMIN_SECRET;
-    const suppliedSecret = req.headers.get('x-admin-secret') || '';
-    const supplied = Buffer.from(suppliedSecret);
-    const expected = Buffer.from(adminSecret || '');
-    if (!adminSecret || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const admin = await adminName(req);
+    if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (typeof bookingId !== 'string' || !uuidPattern.test(bookingId) || typeof installmentId !== 'string' ||
@@ -32,7 +26,7 @@ export async function POST(req: NextRequest) {
       p_installment_id: installmentId,
       p_transfer_reference: transferReference.trim(),
       p_amount_cents: amountCents,
-      p_notes: typeof notes === 'string' ? notes.slice(0, 1000) : null,
+      p_notes: `Confirmed by ${admin}. ${typeof notes === 'string' ? notes : ''}`.trim().slice(0, 1000),
     });
     if (reconciliationError) {
       console.error('[admin/verify-wise] Transfer reconciliation failed:', reconciliationError);
