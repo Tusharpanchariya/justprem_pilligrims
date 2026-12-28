@@ -411,7 +411,7 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<Ema
     const resendKey = process.env.RESEND_API_KEY;
     if (!resendKey) throw new Error('Email is not configured: add RESEND_API_KEY in the server environment.');
 
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'JustPrem <bookings@justprem.com>';
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'JustPrem <bookings@justprem.in>';
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -422,6 +422,7 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<Ema
       body: JSON.stringify({
         from: fromEmail,
         to: [to],
+        reply_to: SUPPORT_EMAIL,
         subject,
         html,
         text,
