@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import AdminDashboardClient from './AdminDashboardClient';
 
 interface PageProps {
-  searchParams: { key?: string };
+  searchParams: Promise<{ key?: string }>;
 }
 
 function getAdminClient() {
@@ -14,7 +14,7 @@ function getAdminClient() {
 
 export default async function AdminPaymentsPage({ searchParams }: PageProps) {
   const adminSecret = process.env.ADMIN_SECRET;
-  const providedKey = searchParams?.key;
+  const providedKey = (await searchParams).key;
 
   const isAuthorized = adminSecret && providedKey === adminSecret;
 

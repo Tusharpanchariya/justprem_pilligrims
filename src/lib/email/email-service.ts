@@ -58,7 +58,7 @@ export interface EmailSendResult {
 
 const BRAND_NAME = 'JustPrem Pilgrimages & Retreats';
 const SUPPORT_EMAIL = 'connect@justprem.com';
-const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || 'https://justprem.com').replace(/\/$/, '');
+const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.justprem.in').replace(/\/$/, '');
 const SITE_BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH || '/nepal-retreat').replace(/\/$/, '');
 const BASE_URL = SITE_ORIGIN.endsWith(SITE_BASE_PATH) ? SITE_ORIGIN : `${SITE_ORIGIN}${SITE_BASE_PATH}`;
 

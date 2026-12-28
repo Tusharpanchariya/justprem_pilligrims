@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { useParams } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import EnquiryModal from '@/components/EnquiryModal';
@@ -8,13 +9,8 @@ import ExperienceDetailView from '@/components/ExperienceDetailView';
 import NepalPilgrimageOriginalView from '@/components/NepalPilgrimageOriginalView';
 import { getExperienceBySlug } from '@/data/experiences';
 
-interface PilgrimageDetailPageProps {
-  params: {
-    slug: string;
-  };
-}
-
-export default function PilgrimageDetailPage({ params }: PilgrimageDetailPageProps) {
+export default function PilgrimageDetailPage() {
+  const params = useParams<{ slug: string }>();
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const openEnquiry = useCallback(() => setEnquiryOpen(true), []);
   const closeEnquiry = useCallback(() => setEnquiryOpen(false), []);

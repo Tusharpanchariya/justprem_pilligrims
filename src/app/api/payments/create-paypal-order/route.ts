@@ -100,7 +100,6 @@ export async function POST(req: NextRequest) {
     if (payment && (Number(payment.amount_cents) !== amountCents || payment.currency !== plan.currency)) {
       return NextResponse.json({ error: 'An existing payment attempt has a different amount.' }, { status: 409 });
     }
-    if (payment?.provider_order_id) return NextResponse.json({ orderId: payment.provider_order_id });
 
     if (!payment) {
       const paymentId = crypto.randomUUID();
@@ -146,18 +145,35 @@ export async function POST(req: NextRequest) {
     if (Number(payment.amount_cents) !== amountCents || payment.currency !== plan.currency) {
       return NextResponse.json({ error: 'The payment record does not match the saved installment.' }, { status: 409 });
     }
-    if (payment.provider_order_id) return NextResponse.json({ orderId: payment.provider_order_id });
+
+    const token = await getPayPalAccessToken();
+    const oldOrderId: string | null = payment.provider_order_id;
+    if (oldOrderId) {
+      // PayPal drops unfinished orders after a while, so only reuse one it still accepts.
+      const oldResponse = await fetch(`${getPayPalApiBaseUrl()}/v2/checkout/orders/${encodeURIComponent(oldOrderId)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      if (!oldResponse.ok && oldResponse.status !== 404) {
+        console.error('[create-paypal-order] Existing PayPal order lookup failed:', oldResponse.status);
+        return NextResponse.json({ error: 'PayPal is not answering at the moment. Please try again shortly.' }, { status: 502 });
+      }
+      const oldStatus = oldResponse.ok ? (await oldResponse.json()).status : 'EXPIRED';
+      if (oldStatus === 'COMPLETED') {
+        return NextResponse.json({ error: 'PayPal already has a payment for this installment and it is being confirmed. Please do not pay again.' }, { status: 409 });
+      }
+      if (!['EXPIRED', 'VOIDED'].includes(oldStatus)) return NextResponse.json({ orderId: oldOrderId });
+    }
 
     const invoiceId = payment.provider_invoice_id || `${booking.booking_reference}-P${installment.installment_number}-${payment.id.slice(0, 8)}`;
-    const token = await getPayPalAccessToken();
     console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'paypal_order_create_started', paymentId: payment.id, bookingId: booking.id, installmentId: installment.id, amountCents }));
     const orderResponse = await fetch(`${getPayPalApiBaseUrl()}/v2/checkout/orders`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        // Reuse the payment ID so retries return the same PayPal order.
-        'PayPal-Request-Id': payment.id,
+        // Retries return the same PayPal order; replacing an expired order needs a new ID.
+        'PayPal-Request-Id': oldOrderId ? `${payment.id}-${oldOrderId}` : payment.id,
       },
       body: JSON.stringify({
         intent: 'CAPTURE',
