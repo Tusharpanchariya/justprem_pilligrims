@@ -111,7 +111,7 @@ export function createInvoicePdf(input: InvoicePdfInput): Buffer {
   const divider = '------------------------------------------------------------------------------------------';
   const lines: string[] = [
     'JUSTPREM PILGRIMAGES & RETREATS | OFFICIAL PAYMENT INVOICE',
-    'Vitthal Prem Travels LLP | connect@justprem.com | https://justprem.com',
+    'Vitthal Prem Travels LLP | connect@justprem.in | https://justprem.com',
     divider,
     `Invoice Number: ${input.invoiceNumber}`,
     `Issue Date (UTC): ${input.issuedAt}`,

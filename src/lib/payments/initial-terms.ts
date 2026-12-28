@@ -84,7 +84,7 @@ Please contact the organisers if you require clarification about any specific in
 We understand that unexpected circumstances can arise. However, retreat arrangements, accommodation, transportation and local services are organised and committed in advance. For this reason, the following cancellation policy applies to all participants, regardless of the payment method selected.
 
 (a) Cancellation Requests
-All cancellation requests must be submitted in writing to connect@justprem.com. A cancellation becomes effective on the date the organisers receive the written notification.
+All cancellation requests must be submitted in writing to connect@justprem.in. A cancellation becomes effective on the date the organisers receive the written notification.
 
 (b) Non-Refundable Booking Deposit
 The initial booking payment is considered a non-refundable and non-transferable deposit.

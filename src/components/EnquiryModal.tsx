@@ -421,7 +421,7 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
                 {wiseEmailSent ? (
                   <p className="mx-auto mb-5 max-w-md border border-emerald-400/20 bg-emerald-400/5 p-3 text-left text-[12px] text-emerald-200">Wise transfer instructions were also emailed to {email}.</p>
                 ) : (
-                  <p className="mx-auto mb-5 max-w-md border border-amber-400/20 bg-amber-400/5 p-3 text-left text-[12px] text-amber-100">We could not send the email. Please use the instructions here and contact connect@justprem.com if you need a copy.</p>
+                  <p className="mx-auto mb-5 max-w-md border border-amber-400/20 bg-amber-400/5 p-3 text-left text-[12px] text-amber-100">We could not send the email. Please use the instructions here and contact connect@justprem.in if you need a copy.</p>
                 )}
 
                 <div className="mt-8 text-left border border-[#E6DCC8]/20 bg-[#141416] p-6 shadow-inner">
@@ -470,7 +470,7 @@ export default function EnquiryModal({ open, onClose }: EnquiryModalProps) {
                 {paypalEmailSent ? (
                   <p className="mt-5 text-[12px] text-[#EBE7DE]/55">A payment confirmation email was sent to {email}.</p>
                 ) : (
-                  <p className="mx-auto mt-5 max-w-md border border-amber-400/20 bg-amber-400/5 p-3 text-left text-[12px] text-amber-100">Your payment is saved, but the confirmation email could not be sent. Your booking reference is shown above; please contact connect@justprem.com if you need help.</p>
+                  <p className="mx-auto mt-5 max-w-md border border-amber-400/20 bg-amber-400/5 p-3 text-left text-[12px] text-amber-100">Your payment is saved, but the confirmation email could not be sent. Your booking reference is shown above; please contact connect@justprem.in if you need help.</p>
                 )}
               </>
             )}

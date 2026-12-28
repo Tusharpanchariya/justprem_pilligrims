@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { supabaseServer } from '@/lib/supabase-server';
 
 export type EmailType =
@@ -57,9 +58,9 @@ export interface EmailSendResult {
 }
 
 const BRAND_NAME = 'JustPrem Pilgrimages & Retreats';
-const SUPPORT_EMAIL = 'connect@justprem.com';
+/** Emails come from this address, and answers go back to it. */
+const SUPPORT_EMAIL = 'connect@justprem.in';
 /** The team gets a hidden copy of these, so a new booking or payment never goes unnoticed. */
-const TEAM_EMAIL = 'connect@justprem.in';
 const TEAM_COPIES: EmailType[] = [
   'registration_confirmation',
   'wise_payment_instructions',
@@ -382,6 +383,34 @@ export function buildEmailHtml(payload: EmailPayload): { subject: string; html: 
   return { subject, html, text };
 }
 
+/** The justprem.in sender. It accepts only this project's live deployment, by the identity Vercel signs. */
+const SENDER_URL = 'https://wpaqbwnvblvweclqsnld.supabase.co/functions/v1/retreat-mail';
+
+/** Sends through Resend with this project's own key, or through the justprem.in sender when that is not possible. */
+async function postEmail(idempotencyKey: string, email: object): Promise<Response> {
+  const post = (url: string, token: string, body: object) =>
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+    });
+
+  const resendKey = process.env.RESEND_API_KEY;
+  if (resendKey) {
+    const res = await post('https://api.resend.com/emails', resendKey, { ...email, from: `JustPrem <${SUPPORT_EMAIL}>` });
+    if (res.ok) return res;
+    console.error('[email-service] Resend refused the email, using the justprem.in sender:', res.status, await res.text());
+  }
+  const identity = (await headers()).get('x-vercel-oidc-token');
+  if (!identity) throw new Error('Email is not configured: no RESEND_API_KEY and no Vercel identity.');
+  return post(SENDER_URL, identity, email);
+}
+
 /**
  * Dispatches transactional email, with idempotency guards and audit recording.
  */
@@ -410,28 +439,14 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<Ema
     const { subject, html, text } = buildEmailHtml(payload);
     let messageId: string | undefined;
 
-    const resendKey = process.env.RESEND_API_KEY;
-    if (!resendKey) throw new Error('Email is not configured: add RESEND_API_KEY in the server environment.');
-
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'JustPrem <bookings@justprem.in>';
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-        'Idempotency-Key': idempotencyKey,
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [to],
-        ...(TEAM_COPIES.includes(type) ? { bcc: [TEAM_EMAIL] } : {}),
-        reply_to: SUPPORT_EMAIL,
-        subject,
-        html,
-        text,
-        ...(attachments && attachments.length > 0 ? { attachments } : {}),
-      }),
-      cache: 'no-store',
+    const res = await postEmail(idempotencyKey, {
+      to: [to],
+      ...(TEAM_COPIES.includes(type) ? { bcc: [SUPPORT_EMAIL] } : {}),
+      reply_to: SUPPORT_EMAIL,
+      subject,
+      html,
+      text,
+      ...(attachments && attachments.length > 0 ? { attachments } : {}),
     });
     if (!res.ok) {
       const errText = await res.text();

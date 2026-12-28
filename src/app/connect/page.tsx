@@ -86,13 +86,13 @@ export default function ConnectPage() {
 
               <div className="mt-8 space-y-6">
                 <a
-                  href="mailto:connect@justprem.com"
+                  href="mailto:connect@justprem.in"
                   className="flex items-center gap-4 p-4 border border-antique-gold/10 bg-near-black/50 text-stone/70 hover:text-ivory hover:border-antique-gold/40 transition-colors"
                 >
                   <Mail size={18} className="text-antique-gold shrink-0" />
                   <div>
                     <p className="text-[10px] uppercase tracking-wide text-stone/50">Email Inquiry</p>
-                    <p className="text-sm font-serif text-ivory">connect@justprem.com</p>
+                    <p className="text-sm font-serif text-ivory">connect@justprem.in</p>
                   </div>
                 </a>
 

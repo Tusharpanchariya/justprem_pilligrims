@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
       // The database function or its table is missing: say so instead of blaming the booking.
       if (['PGRST202', '42883', '42P01'].includes(error?.code ?? '')) {
         return NextResponse.json(
-          { error: 'Your request could not be saved. Please write to connect@justprem.com with your booking reference.' },
+          { error: 'Your request could not be saved. Please write to connect@justprem.in with your booking reference.' },
           { status: 503 }
         );
       }
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
       message: 'Your cancellation request has been received. Our team will contact you within 2 business days to process your request and confirm any applicable refund.',
       bookingReference: bookingReference.toUpperCase(),
       cancellationRequestId: requestId,
-      nextSteps: 'Please do not make any additional payments while your cancellation is being processed. For urgent queries, please email us at info@justprem.com.',
+      nextSteps: 'Please do not make any additional payments while your cancellation is being processed. For urgent queries, please email us at connect@justprem.in.',
     });
   } catch (err) {
     console.error('[request-cancellation] Error:', err);

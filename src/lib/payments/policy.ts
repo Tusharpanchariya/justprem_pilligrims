@@ -2,7 +2,7 @@ export const JUSTPREM_LEGAL_ENTITY = {
   legalName: 'VITTHAL PREM TRAVELS LLP',
   tradingBrand: 'JustPrem',
   registeredAddress: 'Registered Office in India & Operating International Offices',
-  contactEmail: 'connect@justprem.shop',
+  contactEmail: 'connect@justprem.in',
   termsVersion: '2026.1',
   wiseIban: 'BE75 9059 5938 2951',
   wiseBic: 'TRWIBEB1XXX',
