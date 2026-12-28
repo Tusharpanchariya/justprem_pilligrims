@@ -228,7 +228,8 @@ export async function POST(req: NextRequest) {
       currency: 'EUR',
       total_amount_cents: selectedPlan.totalAmountCents,
       initial_payment_cents: selectedPlan.initialPaymentCents,
-      outstanding_amount_cents: selectedPlan.remainingBalanceCents,
+      // Nothing is paid yet: the first instalment counts as paid only once its money is verified.
+      outstanding_amount_cents: selectedPlan.totalAmountCents,
       status: 'pending_first_payment',
       country_code: country.code,
       terms_version: approvedTermsVersion || 'not_applicable',

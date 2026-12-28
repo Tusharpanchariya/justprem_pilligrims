@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
+import { sendTransactionalEmail } from '@/lib/email/email-service';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,11 +19,32 @@ export async function POST(req: NextRequest) {
       p_reason: reason,
     });
     if (error || !requestId) {
+      console.error('[request-cancellation] Not saved:', error?.code, error?.message);
+      // The database function or its table is missing: say so instead of blaming the booking.
+      if (['PGRST202', '42883', '42P01'].includes(error?.code ?? '')) {
+        return NextResponse.json(
+          { error: 'Your request could not be saved. Please write to connect@justprem.com with your booking reference.' },
+          { status: 503 }
+        );
+      }
       const alreadyExists = error?.message?.includes('already exists');
       return NextResponse.json(
         { error: alreadyExists ? 'A cancellation request already exists for this booking.' : 'Booking could not be verified.' },
         { status: alreadyExists ? 409 : 404 }
       );
+    }
+
+    const { data: booking } = await supabaseServer.from('bookings').select('booking_reference, customer_name, customer_email')
+      .eq('booking_reference', String(bookingReference).trim().toUpperCase()).maybeSingle();
+    if (booking) {
+      await sendTransactionalEmail({
+        to: booking.customer_email,
+        customerName: booking.customer_name,
+        bookingReference: booking.booking_reference,
+        type: 'cancellation_or_refund_notification',
+        reason: `We have received your cancellation request and will answer within 2 business days. Your reason: ${String(reason).trim()}`,
+        idempotencySuffix: String(requestId),
+      });
     }
 
     return NextResponse.json({

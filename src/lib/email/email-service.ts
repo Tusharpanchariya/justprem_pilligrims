@@ -67,6 +67,7 @@ const TEAM_COPIES: EmailType[] = [
   'subsequent_payment_confirmation',
   'final_payment_confirmation',
   'failed_payment_notification',
+  'cancellation_or_refund_notification',
 ];
 const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.justprem.in').replace(/\/$/, '');
 const SITE_BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH || '/nepal-retreat').replace(/\/$/, '');
