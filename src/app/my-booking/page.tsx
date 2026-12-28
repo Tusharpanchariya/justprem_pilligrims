@@ -237,11 +237,11 @@ export default function MyBookingPage() {
         setCancelMsg(data.message);
       } else {
         setCancelStatus('error');
-        setCancelMsg(data.error || 'Request failed. Please contact us at connect@justprem.com');
+        setCancelMsg(data.error || 'Request failed. Please contact us at connect@justprem.in');
       }
     } catch {
       setCancelStatus('error');
-      setCancelMsg('Something went wrong. Please email us at connect@justprem.com');
+      setCancelMsg('Something went wrong. Please email us at connect@justprem.in');
     }
   };
 
@@ -586,7 +586,7 @@ export default function MyBookingPage() {
                           const result = await response.json();
                           if (!response.ok || !result.success) {
                             setPaypalError(
-                              result.error || 'Payment verification failed. Contact connect@justprem.com before retrying.'
+                              result.error || 'Payment verification failed. Contact connect@justprem.in before retrying.'
                             );
                             return;
                           }
@@ -771,13 +771,13 @@ export default function MyBookingPage() {
             {booking.bookingStatus === 'cancellation_requested' && (
               <div className="border border-amber-500/20 bg-amber-900/10 p-6">
                 <p className="font-sans text-[11px] font-light text-amber-400/80 leading-[1.6]">
-                  Your cancellation request is being processed. Our team will contact you within 2 business days. For urgent queries, please email connect@justprem.com.
+                  Your cancellation request is being processed. Our team will contact you within 2 business days. For urgent queries, please email connect@justprem.in.
                 </p>
               </div>
             )}
 
             <p className="text-center font-sans text-[9px] font-light text-[#EBE7DE]/30 tracking-[0.1em]">
-              For payment assistance, contact us at connect@justprem.com
+              For payment assistance, contact us at connect@justprem.in
             </p>
           </div>
         )}

@@ -316,11 +316,11 @@ export default function NepalFAQ() {
               {/* Direct Email note */}
               <div className="mt-6 pt-5 border-t border-white/10 text-center">
                 <a
-                  href="mailto:connect@justprem.com?subject=Nepal%20Pilgrimage%20Question"
+                  href="mailto:connect@justprem.in?subject=Nepal%20Pilgrimage%20Question"
                   className="inline-flex items-center gap-1.5 font-sans text-xs text-stone/60 hover:text-antique-gold transition-colors"
                 >
                   <Mail size={13} />
-                  <span>Or email directly: connect@justprem.com</span>
+                  <span>Or email directly: connect@justprem.in</span>
                 </a>
               </div>
             </div>

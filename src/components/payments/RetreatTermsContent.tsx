@@ -327,7 +327,7 @@ export default function RetreatTermsContent() {
             <strong className="font-bold text-[#1f1e1b]">(a) Cancellation Requests</strong>
           </p>
           <p>
-            All cancellation requests must be submitted in writing to connect@justprem.com. A
+            All cancellation requests must be submitted in writing to connect@justprem.in. A
             cancellation becomes effective on the date the organisers receive the written
             notification.
           </p>

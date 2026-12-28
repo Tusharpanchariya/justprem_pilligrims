@@ -94,11 +94,11 @@ export default function Footer({ onEnquire }: FooterProps) {
             <ul className="space-y-3">
               <li>
                 <a
-                  href="mailto:connect@justprem.com"
+                  href="mailto:connect@justprem.in"
                   className="flex items-center gap-3 text-sm font-light text-[#C0B9AA] transition-colors hover:text-[#F5F1E8]"
                 >
                   <Mail size={14} strokeWidth={1.4} className="text-[#9EA68B]" />
-                  connect@justprem.com
+                  connect@justprem.in
                 </a>
               </li>
               <li>
