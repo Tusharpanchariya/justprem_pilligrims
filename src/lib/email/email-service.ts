@@ -58,6 +58,16 @@ export interface EmailSendResult {
 
 const BRAND_NAME = 'JustPrem Pilgrimages & Retreats';
 const SUPPORT_EMAIL = 'connect@justprem.com';
+/** The team gets a hidden copy of these, so a new booking or payment never goes unnoticed. */
+const TEAM_EMAIL = 'connect@justprem.in';
+const TEAM_COPIES: EmailType[] = [
+  'registration_confirmation',
+  'wise_payment_instructions',
+  'initial_payment_confirmation',
+  'subsequent_payment_confirmation',
+  'final_payment_confirmation',
+  'failed_payment_notification',
+];
 const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.justprem.in').replace(/\/$/, '');
 const SITE_BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH || '/nepal-retreat').replace(/\/$/, '');
 const BASE_URL = SITE_ORIGIN.endsWith(SITE_BASE_PATH) ? SITE_ORIGIN : `${SITE_ORIGIN}${SITE_BASE_PATH}`;
@@ -422,6 +432,7 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<Ema
       body: JSON.stringify({
         from: fromEmail,
         to: [to],
+        ...(TEAM_COPIES.includes(type) ? { bcc: [TEAM_EMAIL] } : {}),
         reply_to: SUPPORT_EMAIL,
         subject,
         html,
