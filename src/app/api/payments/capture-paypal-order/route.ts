@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
 
     const { data: booking, error: bookingError } = await supabaseServer
       .from('bookings')
-      .select('id, booking_reference, customer_email, total_price_cents')
+      .select('id, booking_reference, booking_status')
       .eq('id', payment.booking_id)
       .maybeSingle();
     if (bookingError || !booking) {
@@ -82,6 +82,21 @@ export async function POST(req: NextRequest) {
     if (captureData.status !== 'COMPLETED') {
       if (captureData.status !== 'APPROVED') {
         return NextResponse.json({ error: 'PayPal has not approved this order for capture.' }, { status: 409 });
+      }
+      // Last check before money moves: the booking may have been cancelled, or this part paid by Wise, in the meantime.
+      const [{ data: due, error: dueError }, { data: agreement, error: agreementError }] = await Promise.all([
+        supabaseServer.from('installments').select('status').eq('id', payment.installment_id).maybeSingle(),
+        supabaseServer.from('signed_agreements').select('id').eq('booking_id', booking.id).limit(1).maybeSingle(),
+      ]);
+      if (dueError || agreementError) {
+        return NextResponse.json({ error: 'The booking could not be checked, so nothing was charged. Please try again.' }, { status: 503 });
+      }
+      if (!agreement || !due || !['upcoming', 'overdue', 'failed'].includes(due.status) ||
+          ['cancelled', 'cancellation_requested'].includes(booking.booking_status)) {
+        return NextResponse.json({
+          code: 'PAYMENT_DECLINED',
+          error: 'This payment is no longer due, so nothing was charged. Please open My booking to see the current status.',
+        }, { status: 409 });
       }
       console.info('[paypal-payment]', JSON.stringify({ traceId, stage: 'paypal_capture_started', orderId }));
       response = await fetch(`${orderUrl}/capture`, {
@@ -121,6 +136,17 @@ export async function POST(req: NextRequest) {
     const capture = purchaseUnit?.payments?.captures?.[0];
     if (capture?.status === 'PENDING') {
       return NextResponse.json({ error: 'PayPal is still reviewing this payment. Please do not pay again.' }, { status: 409 });
+    }
+    if (['DECLINED', 'FAILED'].includes(capture?.status)) {
+      // Closes this attempt, so the next one starts with a new PayPal order.
+      const { error: failError } = await supabaseServer.rpc('mark_payment_failed', {
+        p_provider_order_id: orderId, p_provider_transaction_id: capture.id, p_reason: capture.status,
+      });
+      if (failError) console.error('[capture-paypal-order] Declined payment could not be closed:', failError.code);
+      return NextResponse.json({
+        code: 'PAYMENT_DECLINED',
+        error: 'PayPal declined this payment. Please try another way to pay.',
+      }, { status: 402 });
     }
     const paidBookingId = purchaseUnit?.custom_id ?? capture?.custom_id;
     if (captureData.status !== 'COMPLETED' || capture?.status !== 'COMPLETED' ||

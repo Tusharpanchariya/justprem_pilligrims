@@ -56,6 +56,10 @@ export async function POST(req: NextRequest) {
       }
       const { data: payment, error: paymentError } = await supabaseServer.from('payments')
         .select('id, booking_id, installment_id, amount_cents, currency').eq('provider', 'paypal').eq('provider_order_id', orderId).maybeSingle();
+      // Other sales on the same PayPal account are not ours to record; asking PayPal to retry them would never end.
+      if (!paymentError && !payment && !String(resource.invoice_id || '').startsWith('JP-')) {
+        return NextResponse.json({ received: true, ignored: true });
+      }
       if (paymentError || !payment) return NextResponse.json({ error: 'Payment intent not found.' }, { status: 503 });
 
       if (event.event_type === 'PAYMENT.CAPTURE.COMPLETED') {
@@ -124,8 +128,11 @@ export async function POST(req: NextRequest) {
 
     if (event.event_type === 'PAYMENT.CAPTURE.REFUNDED') {
       if (typeof resource.id !== 'string') return NextResponse.json({ error: 'Refund event is missing its capture ID.' }, { status: 400 });
+      // This event describes the refund; the payment it belongs to is only in its "up" link.
+      const captureId = (Array.isArray(resource.links) ? resource.links : [])
+        .find((link: { rel?: string; href?: string }) => link.rel === 'up')?.href?.split('/').pop() || resource.id;
       const { data: payment } = await supabaseServer.from('payments').select('id')
-        .eq('provider', 'paypal').eq('provider_transaction_id', resource.id).maybeSingle();
+        .eq('provider', 'paypal').eq('provider_transaction_id', captureId).maybeSingle();
       if (!payment) return NextResponse.json({ error: 'Refunded capture was not found.' }, { status: 503 });
       const { data: refund } = await supabaseServer.from('refunds').select('id, created_at')
         .eq('payment_id', payment.id).eq('refund_status', 'pending').maybeSingle();
