@@ -20,7 +20,10 @@ export async function GET(req: NextRequest) {
       .eq('booking_reference', ref)
       .single();
 
-    if (bErr || !booking) {
+    if (bErr && bErr.code !== 'PGRST116') {
+      return NextResponse.json({ error: 'Your booking could not be loaded. Please try again shortly.' }, { status: 503 });
+    }
+    if (!booking) {
       return NextResponse.json({ error: 'Booking not found. Please check your reference and email.' }, { status: 404 });
     }
 
@@ -30,18 +33,23 @@ export async function GET(req: NextRequest) {
     }
 
     // Fetch payment plan
-    const { data: plan } = await supabaseServer
+    const { data: plan, error: planError } = await supabaseServer
       .from('payment_plans')
       .select('*')
       .eq('booking_id', booking.id)
       .single();
 
     // Fetch installments
-    const { data: installments} = await supabaseServer
+    const { data: installments, error: installmentsError } = await supabaseServer
       .from('installments')
       .select('*')
       .eq('payment_plan_id', plan?.id || '')
       .order('installment_number', { ascending: true });
+
+    // Never show a paid booking as unpaid because a lookup failed.
+    if (planError || installmentsError) {
+      return NextResponse.json({ error: 'Your booking could not be loaded. Please try again shortly.' }, { status: 503 });
+    }
 
     // Fetch payments (sanitized projection - never expose raw_response)
     const { data: payments } = await supabaseServer

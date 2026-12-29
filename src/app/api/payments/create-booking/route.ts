@@ -194,6 +194,14 @@ export async function POST(req: NextRequest) {
 
     const selectedPlan = plans.find((p) => p.planType === planType) || plans[0];
 
+    // A page left open while the price changes must not book at a price the customer has not seen.
+    if (body.expectedTotalCents !== undefined && body.expectedTotalCents !== selectedPlan.totalAmountCents) {
+      return NextResponse.json(
+        { error: 'The price has changed since you opened this page. Please check the new price and continue.', code: 'PRICE_CHANGED' },
+        { status: 409 },
+      );
+    }
+
     // Prepare booking data
     const bookingData = {
       id: bookingId,
@@ -350,6 +358,9 @@ export async function POST(req: NextRequest) {
       if (agreementAuditError) console.warn('[create-booking] Agreement audit log warning:', agreementAuditError);
     } catch (agreementSaveErr) {
       console.error('[create-booking] Signed agreement persistence failed:', agreementSaveErr);
+      // Without its agreement this booking can never be paid, and the customer is asked to book again.
+      const { error: undoError } = await supabaseServer.from('bookings').delete().eq('id', bookingId);
+      if (undoError) console.error('[create-booking] Unsigned booking could not be removed:', undoError.code);
       return NextResponse.json({ error: 'The signed agreement could not be safely saved. No payment was started.' }, { status: 503 });
     }
 

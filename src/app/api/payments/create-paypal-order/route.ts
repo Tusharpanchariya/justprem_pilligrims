@@ -41,6 +41,13 @@ export async function POST(req: NextRequest) {
     if (booking.currency !== 'EUR') {
       return NextResponse.json({ error: 'This booking has an unsupported currency.' }, { status: 409 });
     }
+    // The database refuses to record a payment for an unsigned booking, so never let PayPal take the money first.
+    const { data: agreement, error: agreementError } = await supabaseServer
+      .from('signed_agreements').select('id').eq('booking_id', booking.id).limit(1).maybeSingle();
+    if (agreementError) return NextResponse.json({ error: 'Unable to validate this booking.' }, { status: 503 });
+    if (!agreement) {
+      return NextResponse.json({ error: 'This booking has no signed agreement, so it cannot be paid yet. Please make a new booking, or write to connect@justprem.in.' }, { status: 409 });
+    }
 
     const { data: plan, error: planError } = await supabaseServer
       .from('payment_plans')
@@ -160,7 +167,8 @@ export async function POST(req: NextRequest) {
       }
       const oldStatus = oldResponse.ok ? (await oldResponse.json()).status : 'EXPIRED';
       if (oldStatus === 'COMPLETED') {
-        return NextResponse.json({ error: 'PayPal already has a payment for this installment and it is being confirmed. Please do not pay again.' }, { status: 409 });
+        // The order number lets the page confirm that payment instead of leaving the customer stuck.
+        return NextResponse.json({ error: 'PayPal already has a payment for this installment and it is being confirmed. Please do not pay again.', orderId: oldOrderId }, { status: 409 });
       }
       if (!['EXPIRED', 'VOIDED'].includes(oldStatus)) return NextResponse.json({ orderId: oldOrderId });
     }

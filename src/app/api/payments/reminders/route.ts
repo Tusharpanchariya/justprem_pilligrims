@@ -92,7 +92,8 @@ export async function GET(req: NextRequest) {
         .select('id, booking_reference, customer_name, customer_email, departure_date, booking_status, pilgrimage_title')
         .eq('id', plan.booking_id)
         .maybeSingle();
-      if (bookingError || !booking || ['cancelled', 'cancellation_requested'].includes(booking.booking_status)) {
+      // 'pending' means the deposit never arrived, so no later instalment is owed.
+      if (bookingError || !booking || ['pending', 'cancelled', 'cancellation_requested'].includes(booking.booking_status)) {
         skipped += 1;
         continue;
       }
@@ -186,7 +187,7 @@ export async function GET(req: NextRequest) {
         .eq('id', reminder.booking_id)
         .maybeSingle();
 
-      if (!plan || !booking || ['cancelled', 'cancellation_requested'].includes(booking.booking_status)) {
+      if (!plan || !booking || ['pending', 'cancelled', 'cancellation_requested'].includes(booking.booking_status)) {
         skipped += 1;
         continue;
       }

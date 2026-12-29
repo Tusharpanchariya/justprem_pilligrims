@@ -84,7 +84,13 @@ export async function ensureInvoiceForPayment(paymentId: string): Promise<Genera
       ? installmentNumberById.get(payment.installment_id) ?? 1
       : 1;
 
-    const remainingCents = Math.max(0, Number(plan.outstanding_amount_cents || 0));
+    // An invoice shows the booking as it was when that payment arrived, also when it is downloaded again later.
+    const paidAt = (item: { verified_at: string | null; created_at: string }) => Date.parse(item.verified_at || item.created_at);
+    const paymentsSoFar = (allPayments || [])
+      .filter((item) => paidAt(item) <= paidAt(payment))
+      .sort((a, b) => paidAt(a) - paidAt(b));
+    const totalPaidCents = paymentsSoFar.reduce((sum, item) => sum + Number(item.amount_cents || 0), 0);
+    const remainingCents = Math.max(0, Number(plan.total_amount_cents) - totalPaidCents);
     let paymentType: InvoicePaymentType = 'emi_installment';
     if (plan.plan_type === 'full') {
       paymentType = 'full_payment';
@@ -113,12 +119,7 @@ export async function ensureInvoiceForPayment(paymentId: string): Promise<Genera
       console.warn('[invoices] ensure_payment_invoice RPC fallback:', err);
     }
 
-    const totalPaidCents = (allPayments || []).reduce(
-      (sum, item) => sum + Number(item.amount_cents || 0),
-      0
-    );
-
-    const paymentHistory: InvoiceHistoryRow[] = (allPayments || []).map((item) => {
+    const paymentHistory: InvoiceHistoryRow[] = paymentsSoFar.map((item) => {
       const instNum = item.installment_id ? installmentNumberById.get(item.installment_id) : undefined;
       const dateIso = item.verified_at || item.created_at;
       const dateStr = dateIso ? new Date(dateIso).toISOString().slice(0, 10) : '-';

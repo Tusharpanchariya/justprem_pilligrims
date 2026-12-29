@@ -13,15 +13,18 @@ export async function POST(req: NextRequest) {
         !Number.isInteger(installmentNumber) || installmentNumber < 1 || installmentNumber > 3) {
       return NextResponse.json({ error: 'Booking reference, valid email and installment number are required.' }, { status: 400 });
     }
-    const { data: booking } = await supabaseServer.from('bookings').select('id, booking_reference, customer_name, customer_email, departure_date')
+    const { data: booking } = await supabaseServer.from('bookings').select('id, booking_reference, customer_name, customer_email, departure_date, booking_status')
       .eq('booking_reference', bookingReference.trim().toUpperCase()).maybeSingle();
     if (!booking) return NextResponse.json({ error: 'Booking not found.' }, { status: 404 });
     if (booking.customer_email.toLowerCase() !== email.trim().toLowerCase()) {
       return NextResponse.json({ error: 'Booking not found. Check the booking email.' }, { status: 404 });
     }
+    if (['cancelled', 'cancellation_requested'].includes(booking.booking_status)) {
+      return NextResponse.json({ error: 'This booking is cancelled, so no payment is due.' }, { status: 409 });
+    }
     const { data: signedAgreement } = await supabaseServer.from('signed_agreements')
       .select('id').eq('booking_id', booking.id).maybeSingle();
-    if (!signedAgreement) return NextResponse.json({ error: 'Sign the retreat agreement before making a payment.' }, { status: 409 });
+    if (!signedAgreement) return NextResponse.json({ error: 'This booking has no signed agreement, so it cannot be paid yet. Please make a new booking, or write to connect@justprem.in.' }, { status: 409 });
     const { data: plan } = await supabaseServer.from('payment_plans').select('id, total_amount_cents, outstanding_amount_cents')
       .eq('booking_id', booking.id).maybeSingle();
     if (!plan) return NextResponse.json({ error: 'Payment schedule not found.' }, { status: 404 });

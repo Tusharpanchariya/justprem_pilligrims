@@ -30,7 +30,12 @@ export async function POST(req: NextRequest) {
     });
     if (reconciliationError) {
       console.error('[admin/verify-wise] Transfer reconciliation failed:', reconciliationError);
-      return NextResponse.json({ error: 'Transfer could not be reconciled. Check the amount, reference, and installment status.' }, { status: 409 });
+      return NextResponse.json({
+        error: /agreement/i.test(reconciliationError.message || '')
+          ? 'This booking has no signed agreement, so the payment cannot be recorded on it. Ask the customer to book again and sign.'
+          // Only admins get here, and they need the real reason to have it fixed.
+          : `The payment could not be recorded. Nothing was changed. The database says: ${reconciliationError.message || 'no reason given'} (${reconciliationError.code || 'no code'})`,
+      }, { status: 409 });
     }
 
     const emailResult = await sendPaymentConfirmationEmail({
