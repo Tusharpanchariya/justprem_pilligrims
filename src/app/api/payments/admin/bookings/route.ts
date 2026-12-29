@@ -8,37 +8,47 @@ const headers = { 'Cache-Control': 'private, no-store' };
 
 /** Every booking with its payments, for the admin of www.justprem.in. */
 export async function GET(req: NextRequest) {
-  if (!(await adminName(req))) return NextResponse.json({ error: 'Please sign in to the admin again.' }, { status: 401, headers });
+  const refuse = () => NextResponse.json({ error: 'Please sign in to the admin again.' }, { status: 401, headers });
+  if (!req.headers.get('authorization') && !req.headers.get('x-admin-secret')) return refuse();
   try {
-    // The latest 200 bookings. Add pages when there are more.
-    const { data: bookings, error } = await supabaseServer
-      .from('bookings')
-      .select('id, booking_reference, customer_name, customer_email, customer_phone, customer_country, departure_date, total_price_cents, booking_status, created_at')
-      .order('created_at', { ascending: false })
-      .limit(200);
-    if (error) throw error;
-    const ids = bookings.map((booking) => booking.id);
-    const [plans, payments, refunds] = await Promise.all([
-      supabaseServer.from('payment_plans').select('id, booking_id').in('booking_id', ids),
-      supabaseServer.from('payments').select('id, booking_id, provider, provider_transaction_id, amount_cents, payment_status, verified_at, created_at').in('booking_id', ids),
-      supabaseServer.from('refunds').select('payment_id, amount_cents, refund_status').in('booking_id', ids),
+    // Asked all at once, because each question in turn made the admin wait. Nothing is sent before the sign-in is checked.
+    // The latest 200 bookings, with room for what belongs to them. Add pages when there are more.
+    const latest = (table: string, columns: string, limit: number): PromiseLike<{ data: any[] | null; error: any }> =>
+      supabaseServer.from(table).select(columns).order('created_at', { ascending: false }).limit(limit);
+    const [admin, bookings, plans, installments, payments, refunds, emails] = await Promise.all([
+      adminName(req),
+      latest('bookings', 'id, booking_reference, customer_name, customer_email, customer_phone, customer_country, departure_date, total_price_cents, booking_status, created_at', 200),
+      latest('payment_plans', 'id, booking_id', 300),
+      latest('installments', 'id, payment_plan_id, installment_number, amount_cents, due_date, status', 900),
+      latest('payments', 'id, booking_id, provider, provider_transaction_id, amount_cents, payment_status, verified_at, created_at', 1000),
+      latest('refunds', 'payment_id, amount_cents, refund_status', 1000),
+      supabaseServer.from('payment_audit_logs').select('action, created_at, metadata')
+        .in('action', ['email_dispatched', 'email_failed']).order('created_at', { ascending: false }).limit(500),
     ]);
-    if (plans.error || payments.error) throw plans.error || payments.error;
+    if (!admin) return refuse();
+    const failed = bookings.error || plans.error || installments.error || payments.error;
+    if (failed) throw failed;
     if (refunds.error) console.error('[admin/bookings] Refunds could not be read:', refunds.error.code);
-    const installments = await supabaseServer
-      .from('installments')
-      .select('id, payment_plan_id, installment_number, amount_cents, due_date, status')
-      .in('payment_plan_id', plans.data!.map((plan) => plan.id))
-      .order('installment_number', { ascending: true });
-    if (installments.error) throw installments.error;
+    if (emails.error) console.error('[admin/bookings] Emails could not be read:', emails.error.code);
 
     return NextResponse.json({
       success: true,
-      bookings: bookings.map((booking) => {
+      bookings: bookings.data!.map((booking) => {
         const planIds = plans.data!.filter((plan) => plan.booking_id === booking.id).map((plan) => plan.id);
         return {
           ...booking,
-          installments: installments.data!.filter((item) => planIds.includes(item.payment_plan_id)),
+          installments: installments.data!
+            .filter((item) => planIds.includes(item.payment_plan_id))
+            .sort((a, b) => a.installment_number - b.installment_number),
+          emails: (emails.data || [])
+            .filter((item) => item.metadata?.bookingReference === booking.booking_reference)
+            .map((item) => ({
+              id: `${item.created_at}${item.metadata.type}`,
+              type: item.metadata.type,
+              sent: item.action === 'email_dispatched',
+              at: item.created_at,
+              problem: item.metadata.error || '',
+            })),
           // Money that really arrived, less what was sent back.
           payments: payments.data!
             .filter((item) => item.booking_id === booking.id && item.payment_status === 'completed')

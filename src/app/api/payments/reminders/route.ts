@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { supabaseServer } from '@/lib/supabase-server';
 import { buildEmailHtml, sendTransactionalEmail, type EmailType } from '@/lib/email/email-service';
+import { settlePayPal } from '@/lib/payments/settle-paypal';
 import { formatCentsToEuros } from '@/lib/payments/plans';
 
 export const dynamic = 'force-dynamic';
@@ -44,6 +45,10 @@ export async function GET(req: NextRequest) {
   let sent = 0;
   let skipped = 0;
   let failed = 0;
+
+  // Payments PayPal finished later are recorded first, so nobody is reminded of what they already paid.
+  const paypal = await settlePayPal().catch((error) => ({ checked: 0, recorded: 0, problems: [String(error?.message || error)] }));
+  if (paypal.problems.length) console.error('[payment-reminders] PayPal check:', paypal.problems);
 
   try {
     // 1. Automatically transition past-due 'upcoming' installments to 'overdue'
@@ -256,6 +261,7 @@ export async function GET(req: NextRequest) {
       success: true,
       today,
       reminderDueDate: sevenDaysFromToday,
+      paypal,
       markedOverdue,
       queued,
       sent,
