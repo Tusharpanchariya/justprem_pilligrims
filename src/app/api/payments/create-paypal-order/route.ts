@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
+import { paymentsBlocked } from '@/lib/payments/health';
 import { getPayPalAccessToken, getPayPalApiBaseUrl } from '@/lib/payments/paypal-server';
 
 export const dynamic = 'force-dynamic';
@@ -153,6 +154,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'The payment record does not match the saved installment.' }, { status: 409 });
     }
 
+    // Never let PayPal take money that the database would refuse to record.
+    if (await paymentsBlocked()) {
+      return NextResponse.json({ error: 'PayPal is not available at the moment, and nothing was charged. Please choose Wise, or try again later.' }, { status: 503 });
+    }
     const token = await getPayPalAccessToken();
     const oldOrderId: string | null = payment.provider_order_id;
     if (oldOrderId) {
