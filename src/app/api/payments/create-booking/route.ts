@@ -22,6 +22,7 @@ import {
 } from '@/lib/payments/installment-terms';
 import { INITIAL_RETREAT_TERMS } from '@/lib/payments/initial-terms';
 import { sendTransactionalEmail } from '@/lib/email/email-service';
+import { mayBook } from '@/lib/payments/booking-limit';
 
 function generateBookingReference(): string {
   return `JP-2027-${randomBytes(6).toString('hex').toUpperCase()}`;
@@ -199,6 +200,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: 'The price has changed since you opened this page. Please check the new price and continue.', code: 'PRICE_CHANGED' },
         { status: 409 },
+      );
+    }
+
+    if (!(await mayBook(req, email))) {
+      return NextResponse.json(
+        {
+          error: 'Several bookings were just made with these details. Please check your email for your booking reference, or write to connect@justprem.in.',
+          code: 'TOO_MANY_BOOKINGS',
+        },
+        { status: 429 },
       );
     }
 

@@ -30,7 +30,7 @@ export default function ConnectPage() {
     setError('');
 
     try {
-      await fetch('/api/connect', {
+      const response = await fetch('/nepal-retreat/api/connect', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -40,9 +40,10 @@ export default function ConnectPage() {
           formType,
         }),
       });
+      if (!response.ok) throw new Error('Not saved');
       setSubmitted(true);
     } catch (err) {
-      setSubmitted(true);
+      setError('Your message could not be sent. Please try again, or write to connect@justprem.in.');
     } finally {
       setSubmitting(false);
     }

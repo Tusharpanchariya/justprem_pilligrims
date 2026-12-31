@@ -30,7 +30,7 @@ export default function OurStoryPage() {
     setErrorMessage('');
 
     try {
-      const response = await fetch('/api/connect', {
+      const response = await fetch('/nepal-retreat/api/connect', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),

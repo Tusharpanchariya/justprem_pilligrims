@@ -84,7 +84,7 @@ export default function NepalFAQ() {
     setErrorMsg('');
 
     try {
-      const res = await fetch('/api/qa-inquiry', {
+      const res = await fetch('/nepal-retreat/api/qa-inquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, question }),
@@ -96,7 +96,7 @@ export default function NepalFAQ() {
 
       setSubmitted(true);
     } catch (err: any) {
-      setSubmitted(true);
+      setErrorMsg('Your question could not be sent. Please try again, or write to connect@justprem.in.');
     } finally {
       setSubmitting(false);
     }
