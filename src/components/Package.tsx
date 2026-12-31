@@ -87,7 +87,7 @@ export default function Package({ onEnquire }: PackageProps) {
               {retreatPricing.tier === 'early_bird' ? 'Early Bird Rate' : 'Standard Rate'}
             </span>
             {retreatPricing.tier === 'early_bird' && <span className="font-sans text-[12px] md:text-[13px] font-light text-[#EBE7DE]/60">
-              Available through 31 December 2026
+              Available through 1 January 2027
             </span>}
           </div>
 
@@ -98,7 +98,7 @@ export default function Package({ onEnquire }: PackageProps) {
           </div>}
 
           {retreatPricing.tier === 'early_bird' && <p className="max-w-md font-sans text-[13px] md:text-[14px] font-light leading-relaxed text-[#EBE7DE]/70 mb-8">
-            Secure the Early Bird rate before 1 January and save &euro;450 on your Retreat.
+            Secure the Early Bird rate by 1 January and save &euro;450 on your Retreat.
           </p>}
 
           <button
@@ -161,7 +161,7 @@ export default function Package({ onEnquire }: PackageProps) {
               <div className="flex items-center justify-between border-b border-[#E6DCC8]/10 pb-3 mb-4">
                 <div>
                   <span className="font-serif text-lg font-normal text-[#F1EEE7]">Early Bird installment Plan</span>
-                  <span className="block font-sans text-[11px] text-[#DFC498]">Book by 31 December 2026</span>
+                  <span className="block font-sans text-[11px] text-[#DFC498]">Book by 1 January 2027</span>
                 </div>
                 <div className="text-right">
                   <span className="font-serif text-xl text-[#F1EEE7]">&euro;1,980</span>
@@ -205,7 +205,7 @@ export default function Package({ onEnquire }: PackageProps) {
                 <span className="text-[#EBE7DE]/60 text-[10px]">Early Bird rate paid in full</span>
               </div>
               <div className="border border-[#E6DCC8]/10 bg-[#101012]/60 p-3">
-                <span className="text-[#EBE7DE]/50 block uppercase tracking-wider text-[9px] mb-1">Standard (From Jan 1)</span>
+                <span className="text-[#EBE7DE]/50 block uppercase tracking-wider text-[9px] mb-1">Standard (From Jan 2)</span>
                 <span className="font-serif text-[15px] text-[#F1EEE7] block">&euro;2,430</span>
                 <span className="text-[#EBE7DE]/60 text-[10px]">3 &times; &euro;810 scheduled payments</span>
               </div>
