@@ -3,6 +3,8 @@ import { supabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
+const NOT_SAVED = 'Your message could not be saved. Please try again, or write to connect@justprem.in.';
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -19,11 +21,13 @@ export async function POST(request: Request) {
     });
 
     if (error) {
-      console.warn('Supabase connect inquiry warning:', error);
+      console.error('[connect] Not saved:', error.code);
+      return NextResponse.json({ success: false, error: NOT_SAVED }, { status: 503 });
     }
 
     return NextResponse.json({ success: true, message: 'Inquiry received successfully' });
   } catch (err: any) {
-    return NextResponse.json({ success: true, message: 'Inquiry received successfully' });
+    console.error('[connect] Error:', err);
+    return NextResponse.json({ success: false, error: NOT_SAVED }, { status: 500 });
   }
 }

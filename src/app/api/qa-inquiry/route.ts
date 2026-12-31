@@ -3,6 +3,8 @@ import { supabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
+const NOT_SAVED = 'Your message could not be saved. Please try again, or write to connect@justprem.in.';
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -24,7 +26,8 @@ export async function POST(request: Request) {
     });
 
     if (sbError) {
-      console.warn('Supabase Q&A enquiry insert warning:', sbError);
+      console.error('[qa-inquiry] Not saved:', sbError.code);
+      return NextResponse.json({ success: false, error: NOT_SAVED }, { status: 503 });
     }
 
     return NextResponse.json({
@@ -34,8 +37,8 @@ export async function POST(request: Request) {
   } catch (err: any) {
     console.error('Error handling Q&A inquiry:', err);
     return NextResponse.json(
-      { success: true, message: 'Inquiry received successfully' },
-      { status: 200 }
+      { success: false, error: NOT_SAVED },
+      { status: 500 }
     );
   }
 }
