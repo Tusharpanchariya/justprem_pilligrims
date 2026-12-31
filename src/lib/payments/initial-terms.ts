@@ -16,8 +16,8 @@ Please read these Terms & Conditions carefully before making your reservation. B
 The retreat price is per person and depends on the booking date and selected payment method.
 
 Booking period:
-• Early Bird (until 31 December 2026): Full payment €1,900 | installment plan €1,980
-• Standard (from 1 January 2027): Full payment €2,350 | installment plan €2,430
+• Early Bird (until 1 January 2027): Full payment €1,900 | installment plan €1,980
+• Standard (from 2 January 2027): Full payment €2,350 | installment plan €2,430
 
 (b) Full Payment Option
 Participants choosing the full payment option must pay the entire retreat fee at the time of booking.

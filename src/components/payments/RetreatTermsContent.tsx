@@ -87,7 +87,7 @@ export default function RetreatTermsContent() {
               <tbody>
                 <tr className="border-b border-[#1f1e1b]/80">
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-[#1f1e1b]">
-                    Early Bird (until 31 December 2026)
+                    Early Bird (until 1 January 2027)
                   </td>
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">
                     &euro;1,900
@@ -96,7 +96,7 @@ export default function RetreatTermsContent() {
                 </tr>
                 <tr>
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-[#1f1e1b]">
-                    Standard (from 1 January 2027)
+                    Standard (from 2 January 2027)
                   </td>
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">
                     &euro;2,350
