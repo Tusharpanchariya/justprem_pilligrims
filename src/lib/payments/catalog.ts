@@ -19,5 +19,5 @@ export function getRetreatPrices(bookedAt = new Date()) {
   const earlyBird = bookingDate <= EARLY_BIRD_DEADLINE;
   return earlyBird
     ? { tier: 'early_bird' as const, fullPaymentCents: 190_000, installmentTotalCents: 198_000 }
-    : { tier: 'standard' as const, fullPaymentCents: 235_000, installmentTotalCents: 243_000 };
+    : { tier: 'standard' as const, fullPaymentCents: 248_000, installmentTotalCents: 256_500 };
 }

@@ -37,7 +37,7 @@ export function calculateProposedRefund(
   // The booking date determines the deposit tier when the actual deposit is not supplied.
   const cancellationDate = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
   const earlyBird = bookingDateStr ? bookingDateStr.slice(0, 10) <= '2027-01-01' : true;
-  const depositCents = Math.max(0, Math.min(totalPaidCents, bookingDepositCents ?? (earlyBird ? 66_000 : 81_000)));
+  const depositCents = Math.max(0, Math.min(totalPaidCents, bookingDepositCents ?? (earlyBird ? 66_000 : 85_500)));
   const beforeJan30 = cancellationDate < new Date('2027-01-30T00:00:00.000Z');
   const beforeFeb28 = cancellationDate < new Date('2027-02-28T00:00:00.000Z');
   const paymentsBeyondDeposit = Math.max(0, totalPaidCents - depositCents);
