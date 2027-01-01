@@ -93,12 +93,12 @@ export default function Package({ onEnquire }: PackageProps) {
 
           {retreatPricing.tier === 'early_bird' && <div className="mb-10">
             <span className="font-serif text-2xl md:text-3xl font-light text-[#F1EEE7] line-through decoration-antique-gold/80 decoration-[2px]">
-              Standard Rate &euro;2,350
+              Standard Rate &euro;2,480
             </span>
           </div>}
 
           {retreatPricing.tier === 'early_bird' && <p className="max-w-md font-sans text-[13px] md:text-[14px] font-light leading-relaxed text-[#EBE7DE]/70 mb-8">
-            Secure the Early Bird rate by 1 January and save &euro;450 on your Retreat.
+            Secure the Early Bird rate by 1 January and save &euro;580 on your Retreat.
           </p>}
 
           <button
@@ -206,8 +206,8 @@ export default function Package({ onEnquire }: PackageProps) {
               </div>
               <div className="border border-[#E6DCC8]/10 bg-[#101012]/60 p-3">
                 <span className="text-[#EBE7DE]/50 block uppercase tracking-wider text-[9px] mb-1">Standard (From Jan 2)</span>
-                <span className="font-serif text-[15px] text-[#F1EEE7] block">&euro;2,430</span>
-                <span className="text-[#EBE7DE]/60 text-[10px]">3 &times; &euro;810 scheduled payments</span>
+                <span className="font-serif text-[15px] text-[#F1EEE7] block">&euro;2,565</span>
+                <span className="text-[#EBE7DE]/60 text-[10px]">3 &times; &euro;855 scheduled payments</span>
               </div>
             </div>
 

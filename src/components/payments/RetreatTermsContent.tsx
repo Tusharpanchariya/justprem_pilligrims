@@ -99,9 +99,9 @@ export default function RetreatTermsContent() {
                     Standard (from 2 January 2027)
                   </td>
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">
-                    &euro;2,350
+                    &euro;2,480
                   </td>
-                  <td className="p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">&euro;2,430</td>
+                  <td className="p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">&euro;2,565</td>
                 </tr>
               </tbody>
             </table>
@@ -142,7 +142,7 @@ export default function RetreatTermsContent() {
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">
                     &euro;660
                   </td>
-                  <td className="p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">&euro;810</td>
+                  <td className="p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">&euro;855</td>
                 </tr>
                 <tr className="border-b border-[#1f1e1b]/80">
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-[#1f1e1b]">
@@ -151,7 +151,7 @@ export default function RetreatTermsContent() {
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">
                     &euro;660
                   </td>
-                  <td className="p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">&euro;810</td>
+                  <td className="p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">&euro;855</td>
                 </tr>
                 <tr className="border-b border-[#1f1e1b]/80">
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-[#1f1e1b]">
@@ -160,7 +160,7 @@ export default function RetreatTermsContent() {
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">
                     &euro;660
                   </td>
-                  <td className="p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">&euro;810</td>
+                  <td className="p-2.5 sm:p-3 text-right font-medium text-[#1f1e1b]">&euro;855</td>
                 </tr>
                 <tr className="bg-[#1f1e1b]/5 font-bold">
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 font-bold text-[#1f1e1b]">
@@ -169,7 +169,7 @@ export default function RetreatTermsContent() {
                   <td className="border-r border-[#1f1e1b]/80 p-2.5 sm:p-3 text-right font-bold text-[#1f1e1b]">
                     &euro;1,980
                   </td>
-                  <td className="p-2.5 sm:p-3 text-right font-bold text-[#1f1e1b]">&euro;2,430</td>
+                  <td className="p-2.5 sm:p-3 text-right font-bold text-[#1f1e1b]">&euro;2,565</td>
                 </tr>
               </tbody>
             </table>
@@ -343,7 +343,7 @@ export default function RetreatTermsContent() {
           <p>For cancellation purposes, the deposit amounts are:</p>
           <ul className="list-disc pl-5 space-y-1">
             <li>Early Bird booking: &euro;660.</li>
-            <li>Standard booking: &euro;810.</li>
+            <li>Standard booking: &euro;855.</li>
           </ul>
           <p>
             These amounts represent the first installment of the respective installment plans and apply

@@ -17,17 +17,17 @@ The retreat price is per person and depends on the booking date and selected pay
 
 Booking period:
 • Early Bird (until 1 January 2027): Full payment €1,900 | installment plan €1,980
-• Standard (from 2 January 2027): Full payment €2,350 | installment plan €2,430
+• Standard (from 2 January 2027): Full payment €2,480 | installment plan €2,565
 
 (b) Full Payment Option
 Participants choosing the full payment option must pay the entire retreat fee at the time of booking.
 
 (c) installment Payment Option
 Participants may choose to pay in three equal installments:
-• First installment – At booking: Early Bird €660 | Standard €810
-• Second installment – 28 February 2027: Early Bird €660 | Standard €810
-• Final installment – 30 March 2027: Early Bird €660 | Standard €810
-Total: Early Bird €1,980 | Standard €2,430
+• First installment – At booking: Early Bird €660 | Standard €855
+• Second installment – 28 February 2027: Early Bird €660 | Standard €855
+• Final installment – 30 March 2027: Early Bird €660 | Standard €855
+Total: Early Bird €1,980 | Standard €2,565
 
 The first installment is required to secure the reservation.
 
@@ -90,7 +90,7 @@ All cancellation requests must be submitted in writing to connect@justprem.in. A
 The initial booking payment is considered a non-refundable and non-transferable deposit.
 For cancellation purposes, the deposit amounts are:
 • Early Bird booking: €660.
-• Standard booking: €810.
+• Standard booking: €855.
 These amounts represent the first installment of the respective installment plans and apply whether the participant chooses full payment or installments.
 
 (c) Refund Schedule
